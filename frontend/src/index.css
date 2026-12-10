@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172522;
+  background: #f4f7f5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #172522;
+  --muted: #64736e;
+  --line: #dce6e1;
+  --green: #147d64;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, a { font: inherit; }
+
+.app-shell { width: min(1200px, calc(100% - 48px)); margin: 0 auto; padding-bottom: 64px; }
+.topbar { height: 76px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -0.02em; }
+.brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: white; background: var(--green); }
+.connection { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.connection-dot { width: 8px; height: 8px; border-radius: 50%; background: #3ba982; box-shadow: 0 0 0 3px #e1f2eb; }
+.welcome { padding: 56px 0 30px; }
+.eyebrow { margin: 0 0 12px; color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+h1, h2, p { margin-top: 0; }
+h1 { max-width: 620px; margin-bottom: 12px; font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -.045em; }
+.intro { margin: 0; color: var(--muted); font-size: 16px; }
+.quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.quick-card { position: relative; min-height: 128px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+.quick-card-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: var(--green); background: #eaf5f0; }
+.quick-card p { margin: 14px 0 3px; color: var(--muted); font-size: 13px; }
+.quick-card strong { font-size: 23px; }
+.board-placeholder { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 22px; padding: 28px; border: 1px dashed #b9cbc2; border-radius: 18px; background: #fbfdfc; }
+.board-placeholder h2 { margin-bottom: 8px; font-size: 21px; letter-spacing: -.025em; }
+.board-placeholder p:last-child { max-width: 580px; margin-bottom: 0; color: var(--muted); line-height: 1.55; }
+.placeholder-icon { width: 54px; height: 54px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 16px; color: var(--green); background: #eaf5f0; }
+
+@media (max-width: 700px) {
+  .app-shell { width: min(100% - 32px, 560px); }
+  .topbar { height: 64px; }
+  .connection { font-size: 12px; }
+  .welcome { padding: 40px 0 24px; }
+  .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .quick-card { min-height: 112px; padding: 14px; }
+  .board-placeholder { align-items: flex-start; margin-top: 14px; padding: 20px; }
+  .placeholder-icon { width: 42px; height: 42px; }
+}
