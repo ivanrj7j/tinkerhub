@@ -5,9 +5,12 @@ FastAPI service for custom application logic. Supabase remains responsible for a
 ## Run locally
 
 ```powershell
+Copy-Item .env.example .env
 uv sync
 uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+Fill in `.env` only if/when backend features need the Supabase settings. Keep secrets out of Git.
 
 Open `http://localhost:8000/health` for the liveness endpoint and `http://localhost:8000/docs` for the generated API page.
 

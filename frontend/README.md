@@ -9,7 +9,13 @@ npm install
 npm run dev
 ```
 
-Copy `.env.example` to `.env.local` and fill in Supabase project values when the Supabase project is ready. Do not add service-role secrets to Vite environment variables; `VITE_` variables are exposed to browser code.
+Copy `.env.example` to `.env` and fill in Supabase project values when the Supabase project is ready:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Do not add service-role secrets to Vite environment variables; `VITE_` variables are exposed to browser code.
 
 ## Available scripts
 
