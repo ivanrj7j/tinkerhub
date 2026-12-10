@@ -1,0 +1,93 @@
+# Normalized data model
+
+The model should represent a hospital as a tenant and keep reusable patient identity separate from a time-bounded admission. A bed is a location; an admission records which bed is assigned at a given time. Task and staff actions are retained as history instead of being overwritten.
+
+## Core entities
+
+| Entity | Purpose | Main relationships |
+|---|---|---|
+| `hospitals` | Tenant boundary and hospital-level settings | Has wards, staff accounts, and patients |
+| `wards` | Hospital department/unit | Belongs to a hospital; has beds, shifts, templates, and ward staff access |
+| `beds` | Physical bed/location within a ward | Belongs to one ward; can have successive admissions over time |
+| `staff_profiles` | Application profile mapped to Supabase Auth identity | Belongs to one hospital; has one role; can access multiple wards |
+| `ward_access` | Staff-to-ward scope | Connects staff to authorized wards; can contain shift-specific access/assignment context |
+| `patients` | Hospital-scoped identity/demographic record | Belongs to one hospital; can have many admissions |
+| `admissions` | One inpatient stay/encounter | Belongs to patient and ward; has bed assignment history, tasks, and medication activity |
+| `bed_assignments` | Time-bounded placement of an admission in a bed | Belongs to an admission and bed; records start/end and who recorded the move |
+| `shifts` | A ward staffing period | Belongs to ward; groups assigned staff and bed/task responsibility |
+| `shift_staff` | Staff scheduled in a shift | Connects a shift to each participating nurse/doctor/admin as applicable |
+| `shift_bed_assignments` | Nurse responsibility for an admission/bed during a shift | Connects shift, admission/bed, and responsible nurse; supports reassignment history |
+| `task_templates` | Recurring task definition at ward level | Belongs to ward; can be overridden for a specific admission |
+| `admission_task_overrides` | Admission-specific schedule or instruction override | Connects an admission to a task template or customized rule |
+| `tasks` | One scheduled task occurrence | Belongs to admission and shift; has due time, status, and current owner |
+| `task_events` | Append-only audit of task lifecycle | Belongs to task; records actor, event type, timestamp, and relevant changed values |
+| `cover_requests` | Offer for another nurse to take a task | References task, requesting nurse, responding nurse, and status history |
+| `medication_catalog` | Predefined demo medication options | Hospital-scoped or seed catalog; no “Other” option in current scope |
+| `medication_requests` | Nurse-to-doctor communication request | Belongs to admission; records requester, chosen catalog item, response, and status |
+| `medication_events` | Append-only request/response/administered/held/cancelled events | Belongs to medication request and records actor/time |
+| `shift_summaries` | Optional stored handover snapshot | Belongs to shift; can alternatively be derived from tasks and events |
+| `demo_clock` / demo settings | Presenter-only time offset and reset settings | Scoped to the seeded demo environment |
+
+## Important fields and constraints
+
+- `hospitals`: stable id, display name, timezone, status.
+- `wards`: hospital id, name, ward type, status. Ward names need only be unique within a hospital.
+- `beds`: ward id, local bed label/number, status. Bed labels are unique within the ward, not globally.
+- `staff_profiles`: auth user id, hospital id, full name, role (`ADMIN`, `DOCTOR`, `NURSE`), active status. One hospital per account in the current product model.
+- `ward_access`: staff id + ward id, unique pair. Nurses may access multiple wards in one hospital.
+- `patients`: hospital id, full name, local medical record number, optional demographic fields. Enforce uniqueness of MRN within a hospital; never assume it is globally unique.
+- `admissions`: patient id, ward id, local visit/admission identifier if available, admitted at, discharged at, admission reason, acuity, status.
+- `bed_assignments`: admission id, bed id, assigned from, assigned until, recorded by. At most one active bed assignment per admission and at most one active admission per bed.
+- `shifts`: ward id, start/end time, status. Assignment records reference a shift so later shifts do not overwrite earlier ones.
+- `tasks`: admission id, shift id, template id where applicable, title/category, due time, current owner, status, completed/delayed metadata, created source.
+- `task_events` and `medication_events`: actor id, event type, timestamp, before/after or event payload sufficient to reconstruct the meaningful activity timeline.
+
+## Normalization choices
+
+- Patient identity is separate from admission. Admission-specific condition, acuity, and care context belong to the admission; allergies may be patient-level or admission-verified records with source and review status rather than a copied free-text field on every task.
+- Bed history is represented by `bed_assignments`, not by attaching a permanent patient to a bed.
+- A recurring template is not a task occurrence. A template defines the rule; each due instance is its own task and history.
+- Current task status/owner is stored for fast board reads, while append-only events preserve who changed what and when.
+- Medication request approval and medication administration are separate events and states.
+- Workload analytics should be derived from task/cover/shift events for the MVP rather than maintaining a second manually updated analytics ledger.
+
+## Lifecycle rules
+
+1. Admission creates/links a patient and begins with no bed or one bed assignment.
+2. A bed move closes the previous assignment and creates a new one; do not rewrite the old location.
+3. Discharge closes the current bed assignment, ends the admission, and cancels/archives future tasks according to policy; retain relevant history.
+4. Each recurring task occurrence is independently completed, delayed, or cancelled. Completion may create its next occurrence from the template.
+5. Task ownership changes are events. A cover acceptance records the previous owner and new owner.
+6. Audit events are not editable through normal application flows.
+
+## Entity relationship sketch
+
+```mermaid
+erDiagram
+  HOSPITAL ||--o{ WARD : contains
+  WARD ||--o{ BED : contains
+  HOSPITAL ||--o{ STAFF_PROFILE : employs
+  STAFF_PROFILE ||--o{ WARD_ACCESS : granted
+  WARD ||--o{ WARD_ACCESS : permits
+  HOSPITAL ||--o{ PATIENT : registers
+  PATIENT ||--o{ ADMISSION : has
+  WARD ||--o{ ADMISSION : receives
+  ADMISSION ||--o{ BED_ASSIGNMENT : moves_through
+  BED ||--o{ BED_ASSIGNMENT : hosts
+  WARD ||--o{ SHIFT : schedules
+  SHIFT ||--o{ SHIFT_BED_ASSIGNMENT : allocates
+  STAFF_PROFILE ||--o{ SHIFT_BED_ASSIGNMENT : responsible
+  ADMISSION ||--o{ TASK : requires
+  TASK_TEMPLATE ||--o{ TASK : generates
+  TASK ||--o{ TASK_EVENT : records
+  TASK ||--o{ COVER_REQUEST : offered_for
+  ADMISSION ||--o{ MEDICATION_REQUEST : receives
+  MEDICATION_REQUEST ||--o{ MEDICATION_EVENT : records
+```
+
+## Related nodes
+
+- [System boundaries](system-boundaries.md)
+- [Access and data protection](access-and-data-protection.md)
+- [Domain rules and live behavior](domain-rules-and-live-behavior.md)
+- [Seed data and delivery](seed-recovery-delivery.md)
