@@ -1,5 +1,7 @@
 # Phase 11 — Admin controls, alerts, and demo utilities
 
+> **Owner revision, 2026-12-11:** The local demo role switcher and its browser dataset were removed after Phase 7. Revisit the demo-clock and reset items below against the signed-in fictional roster before implementing this phase.
+
 ## Goal
 
 **Suggested timebox: 45 minutes.**

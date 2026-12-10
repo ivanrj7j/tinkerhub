@@ -1,5 +1,7 @@
 # Seed data, recovery, and delivery plan
 
+> **Owner revision, 2026-12-11:** The cumulative demo seeds and local role switcher were retired after Phase 7. The active fictional scenario is the ten-account roster in [the Supabase setup](../../supabase/README.md): one Admin, two Doctors, seven Nurses, 21 occupied of 41 beds, six open tasks per Nurse, and four pending shared Doctor requests. The older scenario below is planning history, not an instruction to rerun old seed scripts. Phase 8 still owns the Doctor request UI.
+
 ## Seeded demo data
 
 Seed one fictional hospital and ward with:

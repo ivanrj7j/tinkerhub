@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test:unit": "node --test src/auth/access.test.ts src/auth/passwordAuth.test.ts src/staff/onboarding.test.ts src/ward/board.test.ts src/ward/taskFlow.test.ts src/assignment/assignment.test.ts",
+    "test:unit": "node --test src/auth/access.test.ts src/auth/passwordAuth.test.ts src/staff/onboarding.test.ts src/ward/board.test.ts src/ward/taskFlow.test.ts src/assignment/assignment.test.ts src/assignment/shiftSchedule.test.ts src/assignment/syncShifts.test.ts src/medication/medication.test.ts src/handover/handover.test.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty"
   },

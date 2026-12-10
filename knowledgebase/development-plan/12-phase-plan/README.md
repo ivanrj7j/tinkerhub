@@ -12,8 +12,10 @@ This plan sequences the approved React + FastAPI + Supabase work into twelve rev
 6. [Workload suggestion and shift confirmation](phase-06-workload-assignment.md)
    - [Staff onboarding prerequisite before Phase 7](phase-06-staff-onboarding.md)
 7. [Emergency cover and live ownership updates](phase-07-coverage-and-realtime.md)
+   - [Post-Phase 07 fresh roster and demo removal](logs/post-07-roster-reset.md)
 8. [Doctor communication and medication request flow](phase-08-medication-communication.md)
 9. [Handover, activity history, and nurse-work summaries](phase-09-handover-and-analytics.md)
+   - [Admin shift scheduling follow-up](logs/admin-shift-scheduling.md)
 10. [Mobile quick-action experience](phase-10-mobile-quick-actions.md)
 11. [Admin controls, alerts, and demo utilities](phase-11-admin-alerts-demo.md)
 12. [End-to-end hardening and presentation](phase-12-integration-and-pitch.md)
@@ -26,12 +28,18 @@ This plan sequences the approved React + FastAPI + Supabase work into twelve rev
 - [Phase 04 — Central ward board and navigation](logs/phase-04.md)
 - [Phase 05 — Admissions, recurring tasks, and nurse task actions](logs/phase-05.md)
 - [Phase 06 — Workload suggestion and shift confirmation](logs/phase-06.md)
+- [Phase 07 — Emergency cover and live ownership updates](logs/phase-07.md)
+- [Post-Phase 07 — Fresh roster and demo removal](logs/post-07-roster-reset.md)
+- [Phase 08 — Doctor communication](logs/phase-08.md)
+- [Phase 09 — Handover and activity](logs/phase-09.md)
+- [Admin shift scheduling follow-up](logs/admin-shift-scheduling.md)
 
 ## How to use the phases
 
 - A phase is complete when its **Done when** criteria are met and the core flow still works.
 - Keep each phase bounded. Move any unfinished stretch item to a later phase rather than expanding the current phase.
 - The exact order can flex if a dependency blocks work, but preserve the data/access foundation before building feature screens.
+- Owner direction on 2026-12-11 retired the local demo role switcher and cumulative phase seeds. The new signed-in fictional roster is documented in the post-Phase 07 log; the Doctor queue remains Phase 8.
 - A 12-hour hackathon may require trimming phases 8, 10, or 11. Preserve the ward board, task/coverage loop, workload suggestion, and handover before optional polish.
 - This is a feature delivery plan, not a claim that the prototype is ready for clinical use.
 

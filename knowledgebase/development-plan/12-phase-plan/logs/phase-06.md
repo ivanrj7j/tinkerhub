@@ -141,3 +141,13 @@
 
 - **Supabase setup is complete:** the owner reported success for migration 007 and the corrected verification. No further SQL or invitation is required for the roster check.
 - A browser observation of `/admin/staff` and, if an existing pending account is available, one approval/refresh flow will confirm the live integration. No screenshot is required unless the roster or approval layout is unclear. Phase 07 can then use the participating Nurse accounts for cover requests.
+
+### Owner roster observation and follow-up — 2026-12-11
+
+- **Owner observation:** Screenshots of `/admin/staff` show five hospital staff (four active Nurses and one active Admin), zero pending requests, and the existing-shift selector. The owner added Big Nurse to a shift; the UI reported success and Big Nurse's current/planned shift count rose from two to three. This verifies the roster rendering and one existing-Nurse shift join in the owner's browser. It does not verify a new-account approval or a two-Nurse assignment confirmation.
+- **Owner question:** The owner expected to choose a date and time to assign a shift and found the success message unclear. The dropdown had been selecting an existing shift by start time only. It was not a shift-creation form, and joining a shift did not assign bed/task ownership.
+- **Follow-up change during Phase 07:** The roster and Admin review selectors now show each existing shift's start and end date/time. The Staff page explains membership versus ownership; the success message links directly to the selected shift's assignment review. A feature test for the shift window label and review link failed before implementation and passed afterward. Creating a new shift remains a later Admin workflow, and the owner has not yet observed the revised page.
+## Owner shift creation follow-up — 2026-12-11
+
+- **Owner report:** The Admin sees no selectable shifts and needs to set a shift's date, time, and duration. The earlier Staff page only joined an existing shift; that left the empty-shift state without a creation action.
+- **Follow-up:** After Phase 8 and 9, the Admin `/admin` page now includes a create-shift form with ward, start time, duration, and participating Nurses, backed by migration 010. It opens the new shift in the workload review; ownership still changes only on confirmation. The implementation and remaining owner SQL/visual checks are recorded in [Admin shift scheduling](admin-shift-scheduling.md).

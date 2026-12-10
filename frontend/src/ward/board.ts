@@ -8,6 +8,7 @@ export type BoardTask = {
   ownerId: string | null
   ownerName: string | null
   priority: 'ROUTINE' | 'HIGH' | 'CRITICAL'
+  shiftId?: string | null
   scheduledFor?: string
   templateId?: string | null
   intervalMinutes?: number | null
@@ -19,6 +20,8 @@ export type BoardBed = {
   label: string
   admissionId: string | null
   acuity: Acuity | null
+  responsibleNurseId?: string | null
+  responsibleNurseName?: string | null
   tasks: BoardTask[]
 }
 export type BedState = 'EMPTY' | 'OVERDUE' | 'DUE_SOON' | 'DELAYED' | 'UPCOMING' | 'DONE' | 'CANCELLED' | 'CLEAR'
@@ -47,6 +50,18 @@ export function bedState(bed: BoardBed, now: number): BedState {
   if (states.includes('DONE')) return 'DONE'
   if (states.includes('CANCELLED')) return 'CANCELLED'
   return 'CLEAR'
+}
+
+export function bedOwnership(bed: BoardBed): {
+  responsibleNurseName: string | null; nextTaskId: string | null; openTaskOwners: string[]
+} {
+  const open = bed.tasks.filter((task) => task.status === 'PENDING' || task.status === 'DELAYED')
+  const next = [...open].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))[0]
+  return {
+    responsibleNurseName: bed.responsibleNurseName ?? null,
+    nextTaskId: next?.id ?? null,
+    openTaskOwners: [...new Set(open.map((task) => task.ownerName ?? 'Unassigned'))].sort(),
+  }
 }
 
 export function filterBeds(beds: BoardBed[], nurseId: string | null): BoardBed[] {

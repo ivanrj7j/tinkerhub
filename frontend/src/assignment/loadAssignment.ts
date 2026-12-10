@@ -1,34 +1,12 @@
 import type { Identity } from '../auth/useIdentity'
 import { supabase } from '../lib/supabase'
-import { demoSessionBeds } from '../ward/demo'
 import { chooseReviewShift } from './assignment'
 import type { AssignmentSnapshot, CategoryHistory, ReviewShift } from './assignment'
+import { syncWardShifts } from './syncShifts'
 
 export type AssignmentContext = AssignmentSnapshot & {
   shiftId: string | null; wardId: string | null; shiftLabel: string; lastConfirmed: string | null; lastConfirmedBy: string | null
   shifts: ReviewShift[]
-}
-
-const baselineMinutes = (title: string) => title.includes('Medication') ? 15 : title.includes('IV') ? 12 : 8
-const categoryFor = (title: string) => title.includes('Medication') ? 'MEDICATION' : title.includes('IV') ? 'IV' : 'VITALS'
-
-export function demoAssignment(): AssignmentContext {
-  const beds = demoSessionBeds().filter((bed) => bed.admissionId)
-  return {
-    shiftId: null, wardId: null, shiftLabel: 'Shift review', lastConfirmed: null, lastConfirmedBy: null, shifts: [],
-    nurses: [{ id: 'demo-nurse-a', name: 'Nurse A' }, { id: 'demo-nurse-b', name: 'Nurse B' }],
-    admissions: beds.slice(0, 12).map((bed, index) => ({
-      id: bed.admissionId!, bedId: bed.id, bedLabel: bed.label,
-      currentOwnerId: index < 9 ? 'demo-nurse-a' : 'demo-nurse-b',
-      tasks: bed.tasks.filter((task) => task.status === 'PENDING' || task.status === 'DELAYED')
-        .map((task) => ({ category: categoryFor(task.title), estimatedMinutes: baselineMinutes(task.title) })),
-    })),
-    history: [
-      { category: 'MEDICATION', taskCount: 26, estimatedMinutes: 390, delayedCount: 4, coverCount: 2 },
-      { category: 'VITALS', taskCount: 18, estimatedMinutes: 144, delayedCount: 1, coverCount: 1 },
-      { category: 'IV', taskCount: 10, estimatedMinutes: 120, delayedCount: 2, coverCount: 0 },
-    ],
-  }
 }
 
 export async function loadAssignment(identity: Identity, requestedShiftId?: string | null): Promise<AssignmentContext> {
@@ -38,6 +16,7 @@ export async function loadAssignment(identity: Identity, requestedShiftId?: stri
   if (wardResult?.error) throw wardResult.error
   const wardId = identity.wardIds[0] ?? wardResult?.data?.id
   if (!wardId) throw new Error('This Admin has no ward in the current hospital.')
+  await syncWardShifts(wardId)
   const now = new Date().toISOString()
   const shiftResult = await supabase.from('shifts').select('id,starts_at,ends_at,status')
     .eq('ward_id', wardId).in('status', ['ACTIVE', 'PLANNED'])

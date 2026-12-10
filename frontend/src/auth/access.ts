@@ -11,7 +11,6 @@ export type StaffProfile = {
 export type AccessContext =
   | { kind: 'guest' }
   | { kind: 'pending' }
-  | { kind: 'demo'; role: Role }
   | { kind: 'signed-in'; role: Role }
 
 export function parseStaffProfile(value: unknown): StaffProfile | null {
@@ -34,21 +33,19 @@ export function landingPathForRole(role: Role): string {
 export function landingPathForAccess(access: AccessContext): string {
   if (access.kind === 'guest') return '/signin'
   if (access.kind === 'pending') return '/access-pending'
-  const path = landingPathForRole(access.role)
-  return access.kind === 'demo' ? `/demo${path}` : path
+  return landingPathForRole(access.role)
 }
 
 export function canVisitRoute(access: AccessContext, path: string): boolean {
-  if (path === '/demo') return true
+  if (path === '/demo' || path.startsWith('/demo/')) return false
   if (path === '/signin' || path === '/signup') return access.kind === 'guest'
   if (path === '/auth/callback') return access.kind === 'guest' || access.kind === 'pending'
   if (path === '/access-pending') return access.kind === 'pending'
   if (access.kind === 'guest' || access.kind === 'pending') return false
-  const workspacePath = access.kind === 'demo' ? path.startsWith('/demo/') ? path.slice(5) : null : path
-  if (workspacePath === '/ward' || workspacePath === '/handover') return true
-  if (workspacePath === '/tasks') return access.role === 'NURSE'
-  if (workspacePath === '/doctor') return access.role === 'DOCTOR'
-  if (workspacePath === '/admin') return access.role === 'ADMIN'
-  if (workspacePath === '/admin/staff') return access.kind === 'signed-in' && access.role === 'ADMIN'
+  if (path === '/ward' || path === '/handover') return true
+  if (path === '/tasks') return access.role === 'NURSE'
+  if (path === '/doctor') return access.role === 'DOCTOR'
+  if (path === '/admin') return access.role === 'ADMIN'
+  if (path === '/admin/staff') return access.role === 'ADMIN'
   return false
 }

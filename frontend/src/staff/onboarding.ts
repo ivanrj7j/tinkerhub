@@ -36,3 +36,15 @@ export function availableShiftsForNurse<T extends { id: string; ward_id: string 
   if (!person.active || person.role !== 'NURSE') return []
   return shifts.filter((shift) => person.wardIds.includes(shift.ward_id) && !person.shiftIds.includes(shift.id))
 }
+
+export function shiftWindowLabel(
+  shift: { status: string; starts_at: string; ends_at: string },
+  locale?: string, timeZone?: string,
+): string {
+  const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone })
+  return `${shift.status} · ${dateTime.format(new Date(shift.starts_at))} – ${dateTime.format(new Date(shift.ends_at))}`
+}
+
+export function shiftReviewPath(shiftId: string): string {
+  return `/admin?shift=${encodeURIComponent(shiftId)}`
+}

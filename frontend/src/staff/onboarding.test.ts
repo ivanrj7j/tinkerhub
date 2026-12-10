@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { approvalPayload, availableShiftsForNurse, buildStaffRoster, normalizeStaffName } from './onboarding.ts'
+import { approvalPayload, availableShiftsForNurse, buildStaffRoster, normalizeStaffName, shiftReviewPath, shiftWindowLabel } from './onboarding.ts'
 
 test('name is trimmed and empty or oversized names are rejected', () => {
   assert.equal(normalizeStaffName('  Maya Nurse  '), 'Maya Nurse')
@@ -38,4 +38,10 @@ test('an existing Nurse can be offered only shifts in authorized wards that they
   ]
   assert.deepEqual(availableShiftsForNurse(nurse, shifts).map((shift) => shift.id), ['shift-new'])
   assert.deepEqual(availableShiftsForNurse({ ...nurse, role: 'DOCTOR' }, shifts), [])
+})
+
+test('shift membership shows the whole window and links to that shift review', () => {
+  const shift = { id: 'shift-1', status: 'ACTIVE', starts_at: '2026-12-11T02:00:00Z', ends_at: '2026-12-11T14:00:00Z' }
+  assert.match(shiftWindowLabel(shift, 'en-IN', 'Asia/Kolkata'), /07:30.*19:30/)
+  assert.equal(shiftReviewPath(shift.id), '/admin?shift=shift-1')
 })

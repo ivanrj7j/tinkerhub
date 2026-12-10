@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import type { Identity } from '../auth/useIdentity'
 import { supabase } from '../lib/supabase'
 import { editPlan, planLoads, requestRecommendation } from './assignment'
 import type { PlanItem, Recommendation } from './assignment'
-import { demoAssignment, loadAssignment } from './loadAssignment'
+import { loadAssignment } from './loadAssignment'
 import type { AssignmentContext } from './loadAssignment'
+import { shiftWindowLabel } from '../staff/onboarding'
+import ShiftScheduler from './ShiftScheduler'
 
-export default function AssignmentReview({ identity }: { identity: Identity | null }) {
+export default function AssignmentReview({ identity }: { identity: Identity }) {
+  const location = useLocation()
   const [context, setContext] = useState<AssignmentContext | null>(null)
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null)
   const [draft, setDraft] = useState<PlanItem[]>([])
   const [reviewId, setReviewId] = useState<string | null>(null)
-  const [selectedShiftId, setSelectedShiftId] = useState<string | null>(null)
+  const [selectedShiftId, setSelectedShiftId] = useState<string | null>(() => new URLSearchParams(location.search).get('shift'))
   const [confirmedAt, setConfirmedAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -20,7 +24,6 @@ export default function AssignmentReview({ identity }: { identity: Identity | nu
   useEffect(() => {
     let active = true
     setError(null); setRecommendation(null); setDraft([]); setReviewId(null)
-    if (!identity) { setContext(demoAssignment()); return }
     setContext(null)
     void loadAssignment(identity, selectedShiftId).then((loaded) => { if (active) { setContext(loaded); setConfirmedAt(loaded.lastConfirmed) } })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Shift review could not be loaded.') })
@@ -39,16 +42,14 @@ export default function AssignmentReview({ identity }: { identity: Identity | nu
     try {
       const proposal = await requestRecommendation(context)
       if (proposal.assignments.length !== context.admissions.length) throw new Error('Recommendation did not cover every occupied bed.')
-      if (identity) {
-        if (!supabase || !context.shiftId) throw new Error('Shift data is unavailable.')
-        const result = await supabase.rpc('save_shift_proposal', {
-          p_shift_id: context.shiftId, p_proposed: proposal.assignments, p_basis: proposal.basis,
-        })
-        if (result.error) throw result.error
-        setReviewId(result.data as string)
-      }
+      if (!supabase || !context.shiftId) throw new Error('Shift data is unavailable.')
+      const result = await supabase.rpc('save_shift_proposal', {
+        p_shift_id: context.shiftId, p_proposed: proposal.assignments, p_basis: proposal.basis,
+      })
+      if (result.error) throw result.error
+      setReviewId(result.data as string)
       setRecommendation(proposal); setDraft(proposal.assignments)
-      setMessage(identity ? 'Proposal saved for review. Assignments are unchanged.' : 'Proposal ready. Current assignments are unchanged.')
+      setMessage('Proposal saved for review. Assignments are unchanged.')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Recommendation could not be prepared.') }
     finally { setBusy(false) }
   }
@@ -58,21 +59,14 @@ export default function AssignmentReview({ identity }: { identity: Identity | nu
     setBusy(true); setError(null); setMessage(null)
     try {
       let when = new Date().toISOString()
-      if (identity) {
-        if (!supabase || !reviewId) throw new Error('Save a proposal before confirmation.')
-        const result = await supabase.rpc('confirm_shift_assignments', { p_review_id: reviewId, p_confirmed: draft })
-        if (result.error) throw result.error
-        when = (result.data as { confirmed_at: string }).confirmed_at
-        try { setContext(await loadAssignment(identity, context.shiftId)) }
-        catch { setMessage('Assignments were confirmed, but the refreshed shift view could not be loaded. Refresh this page to check the current owners.') }
-      } else {
-        // Local demo review only. No Supabase session is used by a demo role.
-        setContext({ ...context, admissions: context.admissions.map((item) => ({
-          ...item, currentOwnerId: draft.find((entry) => entry.admission_id === item.id)?.nurse_id ?? item.currentOwnerId,
-        })) })
-      }
+      if (!supabase || !reviewId) throw new Error('Save a proposal before confirmation.')
+      const result = await supabase.rpc('confirm_shift_assignments', { p_review_id: reviewId, p_confirmed: draft })
+      if (result.error) throw result.error
+      when = (result.data as { confirmed_at: string }).confirmed_at
+      try { setContext(await loadAssignment(identity, context.shiftId)) }
+      catch { setMessage('Assignments were confirmed, but the refreshed shift view could not be loaded. Refresh this page to check the current owners.') }
       setConfirmedAt(when); setReviewId(null); setRecommendation(null); setDraft([])
-      setMessage((previous) => previous ?? (identity ? 'Shift assignments confirmed and task owners updated.' : 'Shift review confirmed for this demo session.'))
+      setMessage((previous) => previous ?? 'Shift assignments confirmed and task owners updated.')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Confirmation could not be saved.') }
     finally { setBusy(false) }
   }
@@ -81,19 +75,20 @@ export default function AssignmentReview({ identity }: { identity: Identity | nu
     <p className="eyebrow">SHIFT ASSIGNMENT REVIEW</p>
     <h1>Workload suggestion</h1>
     <p className="intro">Compare estimated work, adjust the proposal, then confirm. This is a coordination estimate for staff review.</p>
+    <ShiftScheduler identity={identity} onCreated={(id) => { setSelectedShiftId(id); setError(null) }} />
     {error && <p className="assignment-error" role="alert">{error}</p>}
     {message && <p className="action-message" role="status">{message}</p>}
     {!context && !error && <p className="board-message">Loading shift work…</p>}
     {context && <>
       <div className="assignment-toolbar">
         <div><strong>{context.shiftLabel}</strong><p>{context.admissions.length} occupied beds · {context.nurses.length} participating nurse{context.nurses.length === 1 ? '' : 's'}</p>
-          {identity && <label className="assignment-shift-select">Review shift <select value={context.shiftId ?? ''} onChange={(event) => setSelectedShiftId(event.target.value)}>
-            {context.shifts.map((shift) => <option value={shift.id} key={shift.id}>{shift.status} · {new Date(shift.starts_at).toLocaleString()}</option>)}
-          </select></label>}
+          <label className="assignment-shift-select">Review shift <select value={context.shiftId ?? ''} onChange={(event) => setSelectedShiftId(event.target.value)}>
+            {context.shifts.map((shift) => <option value={shift.id} key={shift.id}>{shiftWindowLabel(shift)}</option>)}
+          </select></label>
         </div>
         <button type="button" disabled={busy || context.admissions.length === 0} onClick={() => void suggest()}>{busy ? 'Working…' : 'Suggest workload split'}</button>
       </div>
-      {confirmedAt && <p className="assignment-confirmed">Last confirmed {new Date(confirmedAt).toLocaleString()}{identity ? ` by ${context.lastConfirmedBy === identity.profile.id ? identity.profile.full_name : 'an Admin'}` : ' in this demo screen'}</p>}
+      {confirmedAt && <p className="assignment-confirmed">Last confirmed {new Date(confirmedAt).toLocaleString()} by {context.lastConfirmedBy === identity.profile.id ? identity.profile.full_name : 'an Admin'}</p>}
       {context.nurses.length < 2 && <p className="assignment-note">Only one Nurse is participating in this shift. Review the assigned beds and confirm when ready.</p>}
       {recommendation && <>
         <p className="assignment-note">{recommendation.basis}. Current spread: {recommendation.current_imbalance_minutes} min. Suggested spread: {recommendation.recommended_imbalance_minutes} min. These are estimates.</p>

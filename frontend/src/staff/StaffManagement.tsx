@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { Identity } from '../auth/useIdentity'
 import { supabase } from '../lib/supabase'
-import { approvalPayload, availableShiftsForNurse, buildStaffRoster } from './onboarding'
+import { approvalPayload, availableShiftsForNurse, buildStaffRoster, shiftReviewPath, shiftWindowLabel } from './onboarding'
 import type { StaffRosterItem } from './onboarding'
+import { syncWardShifts } from '../assignment/syncShifts'
 
 type Ward = { id: string; name: string }
-type Shift = { id: string; ward_id: string; starts_at: string; status: string }
+type Shift = { id: string; ward_id: string; starts_at: string; ends_at: string; status: string }
 type Request = { id: string; email: string; full_name: string; requested_at: string }
 type Snapshot = { roster: StaffRosterItem[]; wards: Ward[]; shifts: Shift[]; requests: Request[] }
 
@@ -21,7 +23,8 @@ async function loadStaff(identity: Identity): Promise<Snapshot> {
   ])
   for (const result of [profiles, access, wards, requests]) if (result.error) throw result.error
   const wardIds = (wards.data ?? []).map((ward) => ward.id)
-  const shifts = wardIds.length ? await supabase.from('shifts').select('id,ward_id,starts_at,status')
+  await Promise.all(wardIds.map((id) => syncWardShifts(id)))
+  const shifts = wardIds.length ? await supabase.from('shifts').select('id,ward_id,starts_at,ends_at,status')
     .in('ward_id', wardIds).in('status', ['ACTIVE', 'PLANNED'])
     .gt('ends_at', new Date().toISOString()).order('starts_at') : { data: [], error: null }
   if (shifts.error) throw shifts.error
@@ -54,7 +57,7 @@ function PendingRequest({ request, wards, shifts, busy, approve }: {
     </select></label>
     {role === 'NURSE' && <label>Shift <select value={shiftId} onChange={(event) => setShiftId(event.target.value)}>
       <option value="">No shift yet</option>
-      {availableShifts.map((shift) => <option key={shift.id} value={shift.id}>{shift.status} · {new Date(shift.starts_at).toLocaleString()}</option>)}
+      {availableShifts.map((shift) => <option key={shift.id} value={shift.id}>{shiftWindowLabel(shift)}</option>)}
     </select></label>}
     <button type="button" disabled={busy || !wardId} onClick={() => approve(request.id, role, wardId, shiftId || null)}>Approve access</button>
   </div>
@@ -69,9 +72,9 @@ function ShiftJoin({ person, shifts, busy, join }: {
   if (person.role !== 'NURSE' || !person.active) return null
   if (!options.length) return <span>No other shift available</span>
   return <div className="staff-shift-join">
-    <select aria-label={`Add ${person.name} to shift`} value={selected} onChange={(event) => setChoice(event.target.value)}>
-      {options.map((shift) => <option key={shift.id} value={shift.id}>{shift.status} · {new Date(shift.starts_at).toLocaleString()}</option>)}
-    </select>
+    <label>Existing shift <select aria-label={`Add ${person.name} to shift`} value={selected} onChange={(event) => setChoice(event.target.value)}>
+      {options.map((shift) => <option key={shift.id} value={shift.id}>{shiftWindowLabel(shift)}</option>)}
+    </select></label>
     <button type="button" disabled={busy} onClick={() => join(person.id, selected)}>Add to shift</button>
   </div>
 }
@@ -82,6 +85,7 @@ export default function StaffManagement({ identity }: { identity: Identity }) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [joinedShiftId, setJoinedShiftId] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -110,7 +114,8 @@ export default function StaffManagement({ identity }: { identity: Identity }) {
     try {
       const result = await supabase.rpc('add_nurse_to_shift', { p_staff_id: staffId, p_shift_id: shiftId })
       if (result.error) throw result.error
-      setMessage('Nurse added to the shift. Review assignments before changing bed or task owners.')
+      setJoinedShiftId(shiftId)
+      setMessage('Nurse joined the selected shift. Bed and task ownership stays as it was until you confirm a shift assignment review.')
       setReload((value) => value + 1)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Shift membership could not be saved.') }
     finally { setBusyId(null) }
@@ -120,11 +125,12 @@ export default function StaffManagement({ identity }: { identity: Identity }) {
   return <section className="staff-page">
     <p className="eyebrow">ADMIN WORKSPACE</p>
     <h1>Staff and access</h1>
-    <p className="intro">Review accounts in your hospital, approve requested access, and add Nurses to current or planned shifts.</p>
+    <p className="intro">Review accounts and add Nurses to current or planned shifts. Joining a shift does not assign beds or tasks. <Link to="/admin">Create a shift and review assignments</Link>.</p>
     {error && <p className="assignment-error" role="alert">{error}</p>}
-    {message && <p className="assignment-note" role="status">{message}</p>}
+    {message && <p className="assignment-note" role="status">{message} {joinedShiftId && <Link to={shiftReviewPath(joinedShiftId)}>Review this shift's assignments</Link>}</p>}
     {!snapshot && !error && <p>Loading staff…</p>}
     {snapshot && <>
+      {snapshot.shifts.length === 0 && <p className="assignment-note">No current or planned shifts. <Link to="/admin">Create a ward shift</Link> with its start date, time, duration, and participating Nurses.</p>}
       <section className="assignment-card"><h2>Pending requests · {snapshot.requests.length}</h2>
         {snapshot.requests.length === 0 ? <p>No pending requests.</p> : <div className="staff-list">
           {snapshot.requests.map((request) => <PendingRequest key={request.id} request={request}

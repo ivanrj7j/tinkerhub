@@ -9,7 +9,6 @@ test('accepts only an active profile with a known hospital role', () => {
   assert.equal(parseStaffProfile({ ...valid, role: 'OWNER' }), null)
   assert.equal(parseStaffProfile({ ...valid, hospital_id: '' }), null)
 })
-
 test('each signed-in role has its own landing route', () => {
   assert.equal(landingPathForRole('ADMIN'), '/admin')
   assert.equal(landingPathForRole('DOCTOR'), '/doctor')
@@ -51,23 +50,14 @@ test('signed-in staff cannot open guest entry or demo workspaces', () => {
   }
   assert.equal(canVisitRoute(admin, '/ward'), true)
   assert.equal(canVisitRoute(admin, '/handover'), true)
-  assert.equal(canVisitRoute(admin, '/demo'), true)
+  assert.equal(canVisitRoute(admin, '/demo'), false)
   assert.equal(canVisitRoute(admin, '/auth/callback'), false)
   assert.equal(landingPathForAccess(admin), '/admin')
 })
 
-test('demo personas use local demo URLs and never unlock signed-in URLs', () => {
-  const admin = { kind: 'demo', role: 'ADMIN' } as const
-  for (const path of ['/ward', '/tasks', '/doctor', '/admin', '/handover', '/signin', '/signup']) {
-    assert.equal(canVisitRoute(admin, path), false, path)
+test('removed demo entry is unavailable to every access state', () => {
+  for (const access of [{ kind: 'guest' }, { kind: 'pending' }, { kind: 'signed-in', role: 'ADMIN' }] as const) {
+    assert.equal(canVisitRoute(access, '/demo'), false)
+    assert.equal(canVisitRoute(access, '/demo/ward'), false)
   }
-  assert.equal(canVisitRoute(admin, '/admin/staff'), false)
-  assert.equal(canVisitRoute(admin, '/demo/ward'), true)
-  assert.equal(canVisitRoute(admin, '/demo/admin'), true)
-  assert.equal(canVisitRoute(admin, '/demo/tasks'), false)
-  assert.equal(canVisitRoute({ kind: 'demo', role: 'DOCTOR' }, '/demo/doctor'), true)
-  assert.equal(canVisitRoute({ kind: 'demo', role: 'NURSE' }, '/demo/tasks'), true)
-  assert.equal(canVisitRoute({ kind: 'demo', role: 'NURSE' }, '/demo/handover'), true)
-  assert.equal(canVisitRoute({ kind: 'demo', role: 'NURSE' }, '/patient/record'), false)
-  assert.equal(landingPathForAccess(admin), '/demo/admin')
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bedState, boardLayouts, filterBeds, groupRounds, summarizeWard } from './board.ts'
+import { bedState, bedOwnership, boardLayouts, filterBeds, groupRounds, summarizeWard } from './board.ts'
 import type { BoardBed } from './board.ts'
 
 const now = Date.parse('2026-12-10T10:00:00Z')
@@ -53,4 +53,17 @@ test('rounds retain delayed and done tasks as clearly labeled history', () => {
 test('My Tasks has list and bed grid while Ward has bed grid and rounds', () => {
   assert.deepEqual(boardLayouts('MY'), ['LIST', 'GRID'])
   assert.deepEqual(boardLayouts('WARD'), ['GRID', 'ROUNDS'])
+})
+
+test('bed ownership distinguishes shift responsibility from several task owners and completed cover', () => {
+  const bed: BoardBed = { ...beds[0], responsibleNurseId: 'n1', responsibleNurseName: 'Nurse A', tasks: [
+    { ...beds[0].tasks[0], id: 'older', dueAt: '2026-12-10T09:00:00Z', ownerId: 'n1', ownerName: 'Nurse A' },
+    { ...beds[0].tasks[1], id: 'covered', ownerId: 'n2', ownerName: 'Nurse B' },
+  ] }
+  assert.deepEqual(bedOwnership(bed), {
+    responsibleNurseName: 'Nurse A', nextTaskId: 'older', openTaskOwners: ['Nurse A', 'Nurse B'],
+  })
+  assert.deepEqual(bedOwnership({ ...bed, tasks: [bed.tasks[0], { ...bed.tasks[1], status: 'DONE' }] }), {
+    responsibleNurseName: 'Nurse A', nextTaskId: 'older', openTaskOwners: ['Nurse A'],
+  })
 })

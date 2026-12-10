@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Activity, BedDouble, ClipboardList, Radio, RefreshCw, X } from 'lucide-react'
 import type { Identity } from '../auth/useIdentity'
 import { supabase } from '../lib/supabase'
-import { bedState, boardLayouts, filterBeds, groupRounds, summarizeWard, taskDueState } from './board'
+import { bedOwnership, bedState, boardLayouts, filterBeds, groupRounds, summarizeWard, taskDueState } from './board'
 import type { BoardBed, BoardLayout, BoardTask } from './board'
-import { demoSessionBeds, saveDemoSessionBeds } from './demo'
 import { loadPatientDetail, loadWard } from './loadWard'
-import { applyDemoTaskAction, taskListSections } from './taskFlow'
+import type { ShiftNurse } from './loadWard'
+import type { CoverRequest } from './coverFlow'
+import { taskListSections } from './taskFlow'
+import MedicationWorkspace from '../medication/MedicationWorkspace'
 
 type Props = {
-  identity: Identity | null
-  demoNurseId: string | null
+  identity: Identity
   scope: 'WARD' | 'MY'
   selectedNurse: string | null
   onSelectNurse: (id: string | null) => void
@@ -21,9 +23,13 @@ const stateLabel: Record<string, string> = {
 }
 const timeLabel = (iso: string) => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(iso))
 
-export default function WardBoard({ identity, demoNurseId, scope, selectedNurse, onSelectNurse }: Props) {
-  const [beds, setBeds] = useState<BoardBed[]>(() => identity ? [] : demoSessionBeds())
-  const [covers, setCovers] = useState(0)
+export default function WardBoard({ identity, scope, selectedNurse, onSelectNurse }: Props) {
+  const location = useLocation()
+  const openedBedQuery = useRef('')
+  const [beds, setBeds] = useState<BoardBed[]>([])
+  const [covers, setCovers] = useState<CoverRequest[]>([])
+  const [shiftNurses, setShiftNurses] = useState<Record<string, ShiftNurse[]>>({})
+  const [live, setLive] = useState<'CONNECTING' | 'LIVE' | 'RECONNECTING'>('CONNECTING')
   const [wardId, setWardId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -36,23 +42,19 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
   const [busyTask, setBusyTask] = useState<string | null>(null)
   const [delayReason, setDelayReason] = useState('Busy with emergency')
   const [actionMessage, setActionMessage] = useState<string | null>(null)
+  const [coverTaskId, setCoverTaskId] = useState<string | null>(null)
+  const [coverRecipientId, setCoverRecipientId] = useState('')
+  const [coverReason, setCoverReason] = useState('')
+  const [emergency, setEmergency] = useState(false)
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
     return () => window.clearInterval(timer)
   }, [])
 
   useEffect(() => { setLayout(scope === 'MY' ? 'LIST' : 'GRID') }, [scope])
 
   useEffect(() => {
-    if (!identity) {
-      setBeds(demoSessionBeds())
-      setCovers(0)
-      setWardId(null)
-      setError(null)
-      setLoading(false)
-      return
-    }
     let active = true
     setLoading(true)
     setError(null)
@@ -69,7 +71,8 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
         if (!active) return
         setWardId(currentWard)
         setBeds(result.beds)
-        setCovers(result.coverRequests)
+        setCovers(result.covers)
+        setShiftNurses(result.shiftNurses)
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : 'Ward data could not be loaded.')
       } finally {
@@ -80,13 +83,42 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
     return () => { active = false }
   }, [identity, reload])
 
-  const effectiveNurse = scope === 'MY' ? (identity?.profile.id ?? demoNurseId) : selectedNurse
+  useEffect(() => {
+    if (!wardId || !supabase) return
+    const client = supabase
+    setLive('CONNECTING')
+    const refresh = () => setReload((value) => value + 1)
+    const channel = client.channel(`ward-live:${wardId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: `ward_id=eq.${wardId}` }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cover_requests' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'task_events' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_assignment_reviews', filter: `ward_id=eq.${wardId}` }, refresh)
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') { setLive('LIVE'); refresh() }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setLive('RECONNECTING')
+      })
+    return () => { void client.removeChannel(channel) }
+  }, [identity, wardId])
+
+  const effectiveNurse = scope === 'MY' ? identity.profile.id : selectedNurse
   const visibleBeds = useMemo(() => filterBeds(beds, effectiveNurse), [beds, effectiveNurse])
-  const summary = useMemo(() => summarizeWard(beds, now, covers), [beds, now, covers])
+  const openCovers = useMemo(() => covers.filter((cover) => cover.status === 'OPEN' && Date.parse(cover.expiresAt) > now), [covers, now])
+  const summary = useMemo(() => summarizeWard(beds, now, openCovers.length), [beds, now, openCovers])
   const rounds = useMemo(() => groupRounds(visibleBeds, now), [visibleBeds, now])
   const myTasks = useMemo(() => taskListSections(visibleBeds, now), [visibleBeds, now])
   const selectedBed = beds.find((bed) => bed.id === selectedBedId) ?? null
+  useEffect(() => {
+    const label = new URLSearchParams(location.search).get('bed')
+    if (!label || !beds.length || openedBedQuery.current === label) return
+    const bed = beds.find((item) => item.label === label)
+    if (bed) { openedBedQuery.current = label; setSelectedBedId(bed.id) }
+  }, [beds, location.search])
   const nurses = summary.workload
+  const actorId = identity.profile.role === 'NURSE' ? identity.profile.id : null
+  const visibleCovers = scope === 'MY'
+    ? covers.filter((cover) => actorId && (cover.requestedBy === actorId || cover.recipientId === actorId))
+      .sort((a, b) => Date.parse(b.requestedAt) - Date.parse(a.requestedAt)).slice(0, 10)
+    : openCovers
 
   useEffect(() => {
     if (!selectedBedId) return
@@ -97,36 +129,60 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
 
   const openBed = (id: string) => { setSelectedBedId(id); setPatient(null); setPatientError(null) }
   const revealPatient = async () => {
-    if (!identity || !wardId || !selectedBed?.admissionId) return
+    if (!wardId || !selectedBed?.admissionId) return
     setPatientError(null)
     try { setPatient(await loadPatientDetail(selectedBed.admissionId)) }
     catch (cause) { setPatientError(cause instanceof Error ? cause.message : 'Patient detail could not be loaded.') }
   }
   const canAct = (task: BoardTask) => {
-    const actorId = identity ? (identity.profile.role === 'NURSE' ? identity.profile.id : null) : demoNurseId
-    return Boolean(actorId && task.ownerId === actorId && (task.status === 'PENDING' || task.status === 'DELAYED'))
+    const actorId = identity.profile.role === 'NURSE' ? identity.profile.id : null
+    return Boolean(actorId && task.ownerId === actorId && (task.status === 'PENDING' || task.status === 'DELAYED') && live === 'LIVE')
+  }
+  const recipientsFor = (task: BoardTask) => (shiftNurses[task.shiftId ?? ''] ?? [])
+    .filter((nurse) => nurse.id !== actorId)
+  const coverFor = (taskId: string) => openCovers.find((cover) => cover.taskId === taskId)
+
+  const requestCover = async (task: BoardTask) => {
+    const recipient = recipientsFor(task).find((person) => person.id === coverRecipientId)
+    if (!canAct(task) || !recipient || busyTask) return
+    setBusyTask(task.id); setActionMessage(null)
+    try {
+      if (!supabase) throw new Error('Supabase is not configured')
+      const result = await supabase.rpc('request_task_cover', {
+        p_task_id: task.id, p_recipient_id: recipient.id, p_emergency: emergency, p_reason: coverReason || null,
+      })
+      if (result.error) throw result.error
+      setReload((value) => value + 1)
+      setCoverTaskId(null); setCoverRecipientId(''); setEmergency(false); setCoverReason('')
+      setActionMessage(`Cover requested from ${recipient.name}.`)
+    } catch (cause) { setActionMessage(cause instanceof Error ? cause.message : 'Cover request could not be saved.') }
+    finally { setBusyTask(null) }
+  }
+  const respondCover = async (cover: CoverRequest, action: 'ACCEPTED' | 'DECLINED' | 'CANCELLED') => {
+    if (!actorId || busyTask || live !== 'LIVE') return
+    setBusyTask(cover.taskId); setActionMessage(null)
+    try {
+      if (!supabase) throw new Error('Supabase is not configured')
+      const result = await supabase.rpc('respond_task_cover', { p_cover_id: cover.id, p_action: action })
+      if (result.error) throw result.error
+      setReload((value) => value + 1)
+      const outcome = (result.data as { status: string }).status
+      setActionMessage(outcome === action ? `Cover ${action.toLowerCase()}.` : `Cover is now ${outcome.toLowerCase()}. Refresh to review the task.`)
+    } catch (cause) { setActionMessage(cause instanceof Error ? cause.message : 'Cover response could not be saved. Refresh and try again.') }
+    finally { setBusyTask(null) }
   }
   const actOnTask = async (task: BoardTask, action: 'DONE' | 'DELAYED') => {
     if (!canAct(task) || busyTask) return
     setBusyTask(task.id)
     setActionMessage(null)
     try {
-      if (identity) {
-        if (!supabase) throw new Error('Supabase is not configured')
-        const { error: actionError } = await supabase.rpc('act_on_task', {
-          p_task_id: task.id, p_action: action, p_reason: action === 'DELAYED' ? delayReason : null,
-        })
-        if (actionError) throw actionError
-        setReload((value) => value + 1)
-      } else {
-        setBeds((current) => {
-          const updated = applyDemoTaskAction(current, task.id, action, new Date().toISOString(), action === 'DELAYED' ? delayReason : undefined)
-          saveDemoSessionBeds(updated)
-          return updated
-        })
-        setNow(Date.now())
-      }
-      setActionMessage(`${task.title} marked ${action === 'DONE' ? 'done' : 'delayed'}.${identity ? '' : ' Saved in this demo tab.'}`)
+      if (!supabase) throw new Error('Supabase is not configured')
+      const { error: actionError } = await supabase.rpc('act_on_task', {
+        p_task_id: task.id, p_action: action, p_reason: action === 'DELAYED' ? delayReason : null,
+      })
+      if (actionError) throw actionError
+      setReload((value) => value + 1)
+      setActionMessage(`${task.title} marked ${action === 'DONE' ? 'done' : 'delayed'}.`)
     } catch (cause) {
       setActionMessage(cause instanceof Error ? cause.message : 'Task update could not be saved.')
     } finally { setBusyTask(null) }
@@ -136,6 +192,14 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
     {task.status === 'PENDING' && <><select aria-label={`Delay reason for ${task.title}`} value={delayReason} onChange={(event) => setDelayReason(event.target.value)}>
       <option>Busy with emergency</option><option>Waiting for supplies</option><option>Patient unavailable</option>
     </select><button type="button" disabled={busyTask !== null} onClick={() => void actOnTask(task, 'DELAYED')}>Delay</button></>}
+    {!coverFor(task.id) && recipientsFor(task).length > 0 && <><button type="button" disabled={busyTask !== null} onClick={() => { setCoverTaskId(coverTaskId === task.id ? null : task.id); setCoverRecipientId(recipientsFor(task)[0].id); setEmergency(false) }}>Request cover</button>
+      <button type="button" disabled={busyTask !== null} onClick={() => { setCoverTaskId(task.id); setCoverRecipientId(recipientsFor(task)[0].id); setEmergency(true); setCoverReason('Emergency workload') }}>Emergency</button></>}
+    {coverTaskId === task.id && <div className="cover-form">
+      <label>Cover nurse <select value={coverRecipientId} onChange={(event) => setCoverRecipientId(event.target.value)}>{recipientsFor(task).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+      <label>Reason <select value={coverReason} onChange={(event) => setCoverReason(event.target.value)}><option value="">No reason</option><option>Emergency workload</option><option>Competing urgent task</option><option>Temporary unavailability</option></select></label>
+      <label className="cover-check"><input type="checkbox" checked={emergency} onChange={(event) => setEmergency(event.target.checked)} /> Emergency</label>
+      <button type="button" disabled={!coverRecipientId || busyTask !== null} onClick={() => void requestCover(task)}>Send request</button>
+    </div>}
   </div>
   const info = [
     { label: 'Due soon', value: summary.dueSoon, icon: ClipboardList },
@@ -147,14 +211,36 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
   return (
     <>
       <section className="welcome ward-welcome">
-        <p className="eyebrow">{identity ? 'WARD WORKSPACE' : 'DEMO WARD'}</p>
+        <p className="eyebrow">WARD WORKSPACE</p>
         <h1>{scope === 'MY' ? 'My Tasks' : 'Ward overview'}</h1>
-        <p className="intro">{identity ? 'Current ward locations and work. Patient identity appears only after an authorized detail request.' : 'Review upcoming work and assignments across 41 beds.'}</p>
+        <p className="intro">Current ward locations and work. Patient identity appears only after an authorized detail request.</p>
       </section>
 
       <section className="quick-grid" aria-label="Ward quick information">
         {info.map(({ label, value, icon: Icon }) => <article className="quick-card" key={label}><div className="quick-card-icon"><Icon size={18} aria-hidden="true" /></div><p>{label}</p><strong>{value}</strong></article>)}
       </section>
+
+      <section className="cover-section" aria-label="Cover requests">
+        <div className="cover-heading"><div><p className="eyebrow">SHIFT COVER</p><h2>{scope === 'MY' ? 'My cover requests' : 'Open cover requests'}</h2></div>
+          <span className={`live-status ${live !== 'LIVE' ? 'live-status-waiting' : ''}`}>{live === 'LIVE' ? 'Live' : live === 'CONNECTING' ? 'Connecting' : 'Reconnecting'}</span></div>
+        {live !== 'LIVE' && <p className="board-message">Live updates are unavailable. Task and cover actions are paused. Use Refresh after the connection returns.</p>}
+        {visibleCovers.length === 0 && <p className="board-message">No cover requests in this view.</p>}
+        <div className="cover-list">{visibleCovers.map((cover) => {
+          const bed = beds.find((item) => item.tasks.some((task) => task.id === cover.taskId))
+          const task = bed?.tasks.find((item) => item.id === cover.taskId)
+          if (!bed || !task) return null
+          const status = cover.status === 'OPEN' && Date.parse(cover.expiresAt) <= now ? 'EXPIRED' : cover.status
+          return <article className={`cover-card${cover.emergency && status === 'OPEN' ? ' cover-emergency' : ''}`} key={cover.id}>
+            <div><strong>{cover.emergency ? 'Emergency · ' : ''}{bed.label} · {task.title}</strong><p>{stateLabel[taskDueState(task, now)]} · Due {timeLabel(task.dueAt)} · {task.priority.toLowerCase()} priority</p>
+              <p>{cover.requesterName} → {cover.recipientName}{cover.reason ? ` · ${cover.reason}` : ''}</p></div>
+            <div className="cover-card-actions"><span>{status === 'OPEN' ? 'Waiting for cover' : status.charAt(0) + status.slice(1).toLowerCase()}</span>
+              {status === 'OPEN' && actorId === cover.recipientId && <><button type="button" disabled={busyTask !== null || live !== 'LIVE'} onClick={() => void respondCover(cover, 'ACCEPTED')}>Accept</button><button type="button" disabled={busyTask !== null || live !== 'LIVE'} onClick={() => void respondCover(cover, 'DECLINED')}>Decline</button></>}
+              {status === 'OPEN' && actorId === cover.requestedBy && <button type="button" disabled={busyTask !== null || live !== 'LIVE'} onClick={() => void respondCover(cover, 'CANCELLED')}>Cancel</button>}
+            </div>
+          </article>
+        })}</div>
+      </section>
+      {actionMessage && <p className="action-message" role="status">{actionMessage}</p>}
 
       <section className="ward-section" aria-label="Ward board">
         <div className="ward-toolbar">
@@ -168,7 +254,7 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
             <div className="segmented" aria-label="Board layout">
               {boardLayouts(scope).map((view) => <button key={view} type="button" aria-pressed={layout === view} onClick={() => setLayout(view)}>{view === 'LIST' ? 'Task list' : view === 'GRID' ? 'Bed grid' : 'Rounds'}</button>)}
             </div>
-            {identity && <button type="button" className="refresh-button" onClick={() => setReload((value) => value + 1)} aria-label="Refresh ward data"><RefreshCw size={17} /></button>}
+            <button type="button" className="refresh-button" onClick={() => setReload((value) => value + 1)} aria-label="Refresh ward data"><RefreshCw size={17} /></button>
           </div>
         </div>
         <div className="workload-row" aria-label="Nurse workload counts">
@@ -177,12 +263,10 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
         </div>
         {loading && <p className="board-message">Loading ward…</p>}
         {error && <p className="board-message" role="alert">{error} <button type="button" onClick={() => setReload((value) => value + 1)}>Retry</button></p>}
-        {actionMessage && <p className="action-message" role="status">{actionMessage}</p>}
-        {!identity && demoNurseId && <p className="demo-task-note">Demo task changes stay in this browser tab, including after refresh.</p>}
         {!loading && !error && scope === 'MY' && layout === 'LIST' && <div className="my-task-list">
           <section className="task-list-section" aria-label="Tasks needing action">
-            <div className="task-list-heading"><h3>Needs action <span>{myTasks.actionable.length}</span></h3><p>Your open tasks, most urgent first. Done and Delay are available here.</p></div>
-            {myTasks.actionable.map((task) => <div className="my-task-row" key={task.id}>
+            <div className="task-list-heading"><h3>Needs action <span>{myTasks.actionable.length}</span></h3><p>Your open tasks, most urgent first. Task and cover actions are available here.</p></div>
+            {myTasks.actionable.map((task) => <div className={`my-task-row${coverTaskId === task.id ? ' my-task-row-cover' : ''}`} key={task.id}>
               <button type="button" className="my-task-open" onClick={() => openBed(task.bedId)}><strong>{task.bedLabel}</strong><span>{task.title}</span><span>{stateLabel[taskDueState(task, now)]} · {timeLabel(task.dueAt)}</span><span>{task.ownerName ?? 'Unassigned'}</span></button>
               {taskActions(task)}
             </div>)}
@@ -193,11 +277,15 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
         {!loading && !error && layout === 'GRID' && <div className="bed-grid">
           {visibleBeds.map((bed) => {
             const state = bedState(bed, now)
-            const next = [...bed.tasks].filter((task) => task.status === 'PENDING').sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))[0]
+            const ownership = bedOwnership(bed)
+            const next = bed.tasks.find((task) => task.id === ownership.nextTaskId)
+            const waiting = bed.tasks.some((task) => Boolean(coverFor(task.id)))
             return <button type="button" className={`bed-tile state-${state.toLowerCase()}`} key={bed.id} onClick={() => openBed(bed.id)}>
-              <span className="bed-tile-top"><strong>{bed.label}</strong><span>{stateLabel[state]}</span></span>
-              <span className="bed-tile-task">{next ? next.title : bed.admissionId ? 'No pending task' : 'Available'}</span>
-              <span className="bed-tile-foot">{next ? `${timeLabel(next.dueAt)} · ${next.ownerName ?? 'Unassigned'}` : bed.acuity ? `${bed.acuity} acuity` : 'Empty bed'}</span>
+              <span className="bed-tile-top"><strong>{bed.label}</strong><span>{waiting ? 'Waiting for cover' : stateLabel[state]}</span></span>
+              <span className="bed-tile-task">{next ? `Next task: ${next.title}` : bed.admissionId ? 'No open task' : 'Available'}</span>
+              {bed.admissionId && <span className="bed-tile-owner">Shift bed: {ownership.responsibleNurseName ?? 'No confirmed owner'}</span>}
+              {ownership.openTaskOwners.length > 1 && <span className="bed-tile-owner">Open task owners: {ownership.openTaskOwners.join(', ')}</span>}
+              <span className="bed-tile-foot">{next ? `${timeLabel(next.dueAt)} · Task: ${next.ownerName ?? 'Unassigned'}` : bed.acuity ? `${bed.acuity} acuity` : 'Empty bed'}</span>
             </button>
           })}
           {visibleBeds.length === 0 && <p className="board-message">No beds match this nurse view.</p>}
@@ -213,9 +301,12 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
         <div className="panel-head"><div><p className="eyebrow">BED DETAIL</p><h2>{selectedBed.label}</h2></div><button type="button" aria-label="Close bed details" onClick={() => setSelectedBedId(null)}><X size={20} /></button></div>
         <p><strong>Status:</strong> {stateLabel[bedState(selectedBed, now)]}</p>
         <p><strong>Acuity:</strong> {selectedBed.acuity ?? 'Not occupied'}</p>
+        {selectedBed.admissionId && <><p><strong>Shift bed responsibility:</strong> {selectedBed.responsibleNurseName ?? 'No confirmed owner'}</p>
+          <p><strong>Open task owners:</strong> {bedOwnership(selectedBed).openTaskOwners.join(', ') || 'None'}</p></>}
         <h3>Task timeline</h3>
-        {selectedBed.tasks.length === 0 ? <p>No tasks for this bed.</p> : [...selectedBed.tasks].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)).map((task: BoardTask) => <div className="panel-task" key={task.id}><strong>{task.title}</strong><span>{stateLabel[taskDueState(task, now)]} · {timeLabel(task.dueAt)}</span><span>Owner: {task.ownerName ?? 'Unassigned'}</span>{task.delayReason && <span>Delay: {task.delayReason}</span>}{taskActions(task)}{task.events && task.events.length > 0 && <div className="task-history"><strong>Activity</strong>{task.events.map((event, index) => <span key={`${task.id}-${index}`}>{event.type} · {timeLabel(event.at)} · {event.actor}{event.reason ? ` · ${event.reason}` : ''}</span>)}</div>}</div>)}
-        {identity && selectedBed.admissionId && <div className="patient-boundary"><h3>Authorized patient detail</h3><p>Patient identity is separate from the shared board.</p>{!patient && <button type="button" onClick={() => void revealPatient()}>Show patient details</button>}{patient && <p><strong>{patient.name}</strong><br />MRN: {patient.mrn}{patient.visit && <> · Visit: {patient.visit}</>}</p>}{patientError && <p role="alert">{patientError}</p>}</div>}
+        {selectedBed.tasks.length === 0 ? <p>No tasks for this bed.</p> : [...selectedBed.tasks].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)).map((task: BoardTask) => <div className="panel-task" key={task.id}><strong>{task.title}</strong><span>{stateLabel[taskDueState(task, now)]} · {timeLabel(task.dueAt)}</span><span>Owner: {task.ownerName ?? 'Unassigned'}</span>{coverFor(task.id) && <span>Waiting for cover from {coverFor(task.id)?.recipientName}</span>}{task.delayReason && <span>Delay: {task.delayReason}</span>}{taskActions(task)}{task.events && task.events.length > 0 && <div className="task-history"><strong>Activity</strong>{task.events.map((event, index) => <span key={`${task.id}-${index}`}>{event.type} · {timeLabel(event.at)} · {event.actor}{event.reason ? ` · ${event.reason}` : ''}</span>)}</div>}</div>)}
+        {selectedBed.admissionId && <div className="patient-boundary"><h3>Authorized patient detail</h3><p>Patient identity is separate from the shared board.</p>{!patient && <button type="button" onClick={() => void revealPatient()}>Show patient details</button>}{patient && <p><strong>{patient.name}</strong><br />MRN: {patient.mrn}{patient.visit && <> · Visit: {patient.visit}</>}</p>}{patientError && <p role="alert">{patientError}</p>}</div>}
+        {selectedBed.admissionId && <MedicationWorkspace identity={identity} admissionId={selectedBed.admissionId} />}
       </aside></div>}
     </>
   )

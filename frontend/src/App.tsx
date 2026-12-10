@@ -11,27 +11,8 @@ import WardBoard from './ward/WardBoard'
 import AssignmentReview from './assignment/AssignmentReview'
 import StaffManagement from './staff/StaffManagement'
 import { normalizeStaffName } from './staff/onboarding'
-
-const demoPeople = [
-  { id: 'admin', name: 'Admin', role: 'ADMIN' },
-  { id: 'doctor', name: 'Doctor', role: 'DOCTOR' },
-  { id: 'nurse-a', name: 'Nurse A', role: 'NURSE' },
-  { id: 'nurse-b', name: 'Nurse B', role: 'NURSE' },
-] as const
-type DemoId = typeof demoPeople[number]['id']
-
-function PlaceholderPage({ title, description }: { title: string; description: string }) {
-  return (
-    <section className="page-placeholder">
-      <p className="eyebrow">WORKSPACE</p>
-      <h1>{title}</h1>
-      <p className="intro">{description}</p>
-      <div className="board-placeholder">
-        <p>This screen is a navigation placeholder for the next development phases.</p>
-      </div>
-    </section>
-  )
-}
+import MedicationWorkspace from './medication/MedicationWorkspace'
+import HandoverPage from './handover/HandoverPage'
 
 function SignInPage({ identityError }: { identityError: string | null }) {
   const [email, setEmail] = useState('')
@@ -79,7 +60,6 @@ function SignInPage({ identityError }: { identityError: string | null }) {
         {message && <p role="status">{message}</p>}
       </form>
       <p className="entry-note">Need an account? <Link to="/signup">Create one with a password</Link>.</p>
-      <p className="entry-note">Exploring the workspace? <Link to="/demo">Choose a demo role</Link>.</p>
     </section>
   )
 }
@@ -136,19 +116,6 @@ function SignUpPage() {
     </form>
     <p className="entry-note">Already have an account? <Link to="/signin">Sign in</Link>.</p>
   </section>
-}
-
-function DemoEntryPage({ chooseDemo }: { chooseDemo: (id: DemoId) => void }) {
-  return (
-    <section className="entry-page">
-      <p className="eyebrow">DEMO WORKSPACE</p>
-      <h1>Choose a demo role</h1>
-      <p className="intro">Explore the ward workspace as a member of the team. Changes in demo mode stay in this browser.</p>
-      <div className="demo-choices">
-        {demoPeople.map((person) => <button key={person.id} type="button" onClick={() => chooseDemo(person.id)}>{person.name}</button>)}
-      </div>
-    </section>
-  )
 }
 
 function AccessPendingPage({ error, signOut }: { error: string | null; signOut: () => void }) {
@@ -211,47 +178,22 @@ export default function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const { identity, hasSession, loading, error } = useIdentity()
-  const [demoId, setDemoId] = useState<DemoId | null>(() => {
-    const saved = localStorage.getItem('ward-demo-persona')
-    return demoPeople.find((person) => person.id === saved)?.id ?? null
-  })
   const [selectedNurse, setSelectedNurse] = useState<string | null>(null)
-  const demoPerson = demoPeople.find((person) => person.id === demoId)
-  const access: AccessContext = demoPerson
-    ? { kind: 'demo', role: demoPerson.role }
-    : identity ? { kind: 'signed-in', role: identity.profile.role }
+  const access: AccessContext = identity ? { kind: 'signed-in', role: identity.profile.role }
       : hasSession ? { kind: 'pending' } : { kind: 'guest' }
-  const isWardScreen = location.pathname === '/ward' || location.pathname === '/demo/ward'
-  const workspacePath = (path: string) => access.kind === 'demo' ? `/demo${path}` : path
+  const isWardScreen = location.pathname === '/ward'
 
   useEffect(() => {
     if (loading || !identity) return
     if (location.pathname === '/auth/callback') {
-      localStorage.removeItem('ward-demo-persona')
-      setDemoId(null)
       navigate(landingPathForRole(identity.profile.role), { replace: true })
     }
   }, [identity, loading, location.pathname, navigate])
 
-  const chooseDemo = (id: DemoId) => {
-    const person = demoPeople.find((entry) => entry.id === id)!
-    setSelectedNurse(null)
-    localStorage.setItem('ward-demo-persona', id)
-    setDemoId(id)
-    navigate(`/demo${landingPathForRole(person.role)}`)
-  }
-  const exitDemo = () => {
-    setSelectedNurse(null)
-    localStorage.removeItem('ward-demo-persona')
-    setDemoId(null)
-    navigate(identity ? landingPathForRole(identity.profile.role) : hasSession ? '/access-pending' : '/signin')
-  }
   const signOut = async () => {
     const { error: signOutError } = await supabase?.auth.signOut({ scope: 'local' }) ?? { error: null }
     if (signOutError) return
     setSelectedNurse(null)
-    localStorage.removeItem('ward-demo-persona')
-    setDemoId(null)
     navigate('/signin')
   }
   const protectedPage = (path: string, page: React.ReactNode) =>
@@ -268,17 +210,15 @@ export default function App() {
         </Link>
         <div className="topbar-right">
           <nav className="primary-nav" aria-label="Primary navigation">
-            {(access.kind === 'demo' || access.kind === 'signed-in') && access.role === 'NURSE' && <NavLink to={workspacePath('/tasks')} className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>My Tasks</NavLink>}
-            {(access.kind === 'demo' || access.kind === 'signed-in') && <NavLink to={workspacePath('/ward')} className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Ward</NavLink>}
-            {(access.kind === 'demo' || access.kind === 'signed-in') && <NavLink to={workspacePath('/handover')} className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Handover</NavLink>}
-            {(access.kind === 'demo' || access.kind === 'signed-in') && access.role === 'DOCTOR' && <NavLink to={workspacePath('/doctor')} className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Requests</NavLink>}
-            {(access.kind === 'demo' || access.kind === 'signed-in') && access.role === 'ADMIN' && <NavLink to={workspacePath('/admin')} className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Admin</NavLink>}
+            {access.kind === 'signed-in' && access.role === 'NURSE' && <NavLink to="/tasks" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>My Tasks</NavLink>}
+            {access.kind === 'signed-in' && <NavLink to="/ward" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Ward</NavLink>}
+            {access.kind === 'signed-in' && <NavLink to="/handover" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Handover</NavLink>}
+            {access.kind === 'signed-in' && access.role === 'DOCTOR' && <NavLink to="/doctor" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Requests</NavLink>}
+            {access.kind === 'signed-in' && access.role === 'ADMIN' && <NavLink to="/admin" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Admin</NavLink>}
             {access.kind === 'signed-in' && access.role === 'ADMIN' && <NavLink to="/admin/staff" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Staff</NavLink>}
             {access.kind === 'guest' && <NavLink to="/signin" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Sign in</NavLink>}
-            {(access.kind === 'guest' || access.kind === 'pending') && <NavLink to="/demo" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Demo</NavLink>}
           </nav>
-          {demoPerson ? <div className="session-actions"><span>Demo mode · {demoPerson.name}</span><select aria-label="Switch demo role" value={demoId ?? ''} onChange={(event) => void chooseDemo(event.target.value as DemoId)}>{demoPeople.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select><button type="button" onClick={exitDemo}>Exit demo</button></div>
-            : identity ? <div className="session-actions"><span>{identity.profile.full_name} · {identity.profile.role.toLowerCase()}{identity.wardIds.length === 0 ? ' · no ward access' : ''}</span><button type="button" onClick={() => void signOut()}>Sign out</button></div>
+          {identity ? <div className="session-actions"><span>{identity.profile.full_name} · {identity.profile.role.toLowerCase()}{identity.wardIds.length === 0 ? ' · no ward access' : ''}</span><button type="button" onClick={() => void signOut()}>Sign out</button></div>
               : access.kind === 'pending' ? <div className="session-actions"><span>Access pending</span><button type="button" onClick={() => void signOut()}>Sign out</button></div>
                 : <div className="connection"><span className="connection-dot" /> Guest access</div>}
         </div>
@@ -286,20 +226,14 @@ export default function App() {
 
       <Routes>
         <Route path="/" element={<Navigate to={landingPathForAccess(access)} replace />} />
-        <Route path="/ward" element={protectedPage('/ward', <WardBoard identity={access.kind === 'signed-in' ? identity : null} demoNurseId={null} scope="WARD" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} />)} />
-        <Route path="/tasks" element={protectedPage('/tasks', <WardBoard identity={access.kind === 'signed-in' ? identity : null} demoNurseId={demoPerson?.role === 'NURSE' ? `demo-${demoPerson.id}` : null} scope="MY" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} />)} />
-        <Route path="/handover" element={protectedPage('/handover', <PlaceholderPage title="Handover" description="Shift exceptions and activity history will appear here." />)} />
-        <Route path="/doctor" element={protectedPage('/doctor', <PlaceholderPage title="Doctor requests" description="Medication requests for the ward will appear here." />)} />
-        <Route path="/admin" element={protectedPage('/admin', <AssignmentReview identity={access.kind === 'signed-in' ? identity : null} />)} />
+        <Route path="/ward" element={protectedPage('/ward', identity ? <WardBoard identity={identity} scope="WARD" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} /> : null)} />
+        <Route path="/tasks" element={protectedPage('/tasks', identity ? <WardBoard identity={identity} scope="MY" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} /> : null)} />
+        <Route path="/handover" element={protectedPage('/handover', identity ? <HandoverPage identity={identity} /> : null)} />
+        <Route path="/doctor" element={protectedPage('/doctor', identity ? <MedicationWorkspace identity={identity} /> : null)} />
+        <Route path="/admin" element={protectedPage('/admin', identity ? <AssignmentReview identity={identity} /> : null)} />
         <Route path="/admin/staff" element={protectedPage('/admin/staff', identity ? <StaffManagement identity={identity} /> : null)} />
-        <Route path="/demo/ward" element={protectedPage('/demo/ward', <WardBoard identity={null} demoNurseId={demoPerson?.role === 'NURSE' ? `demo-${demoPerson.id}` : null} scope="WARD" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} />)} />
-        <Route path="/demo/tasks" element={protectedPage('/demo/tasks', <WardBoard identity={null} demoNurseId={demoPerson?.role === 'NURSE' ? `demo-${demoPerson.id}` : null} scope="MY" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} />)} />
-        <Route path="/demo/handover" element={protectedPage('/demo/handover', <PlaceholderPage title="Handover" description="Shift exceptions and activity history will appear here." />)} />
-        <Route path="/demo/doctor" element={protectedPage('/demo/doctor', <PlaceholderPage title="Doctor requests" description="Medication requests for the ward will appear here." />)} />
-        <Route path="/demo/admin" element={protectedPage('/demo/admin', <AssignmentReview identity={null} />)} />
         <Route path="/signin" element={protectedPage('/signin', <SignInPage identityError={error} />)} />
         <Route path="/signup" element={protectedPage('/signup', <SignUpPage />)} />
-        <Route path="/demo" element={<DemoEntryPage chooseDemo={chooseDemo} />} />
         <Route path="/access-pending" element={protectedPage('/access-pending', <AccessPendingPage error={error} signOut={() => void signOut()} />)} />
         <Route path="/auth/callback" element={access.kind === 'pending' ? <Navigate to="/access-pending" replace /> : protectedPage('/auth/callback', <section className="page-placeholder"><h1>Finishing sign-in…</h1><p>{error ?? 'Checking your staff account.'}</p><Link to="/signin">Return to sign in</Link></section>)} />
         <Route path="*" element={<Navigate to={landingPathForAccess(access)} replace />} />
