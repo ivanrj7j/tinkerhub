@@ -10,6 +10,7 @@ The model should represent a hospital as a tenant and keep reusable patient iden
 | `wards` | Hospital department/unit | Belongs to a hospital; has beds, shifts, templates, and ward staff access |
 | `beds` | Physical bed/location within a ward | Belongs to one ward; can have successive admissions over time |
 | `staff_profiles` | Application profile mapped to Supabase Auth identity | Belongs to one hospital; has one role; can access multiple wards |
+| `staff_onboarding_requests` | Pending self-signup request for the single-hospital demo | Links an Auth identity to a self-reported name; Admin approval creates profile and ward access |
 | `ward_access` | Staff-to-ward scope | Connects staff to authorized wards; can contain shift-specific access/assignment context |
 | `patients` | Hospital-scoped identity/demographic record | Belongs to one hospital; can have many admissions |
 | `admissions` | One inpatient stay/encounter | Belongs to patient and ward; has bed assignment history, tasks, and medication activity |
@@ -34,6 +35,7 @@ The model should represent a hospital as a tenant and keep reusable patient iden
 - `wards`: hospital id, name, ward type, status. Ward names need only be unique within a hospital.
 - `beds`: ward id, local bed label/number, status. Bed labels are unique within the ward, not globally.
 - `staff_profiles`: auth user id, hospital id, full name, role (`ADMIN`, `DOCTOR`, `NURSE`), active status. One hospital per account in the current product model.
+- `staff_onboarding_requests`: Auth user id, hospital id, Auth email, self-reported full name, pending/approved status, approval actor/time. It grants no role or ward access by itself.
 - `ward_access`: staff id + ward id, unique pair. Nurses may access multiple wards in one hospital.
 - `patients`: hospital id, full name, local medical record number, optional demographic fields. Enforce uniqueness of MRN within a hospital; never assume it is globally unique.
 - `admissions`: patient id, ward id, local visit/admission identifier if available, admitted at, discharged at, admission reason, acuity, status.

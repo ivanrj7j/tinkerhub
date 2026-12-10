@@ -7,6 +7,7 @@ export type Identity = { profile: StaffProfile; wardIds: string[] }
 
 export function useIdentity() {
   const [identity, setIdentity] = useState<Identity | null>(null)
+  const [hasSession, setHasSession] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -17,29 +18,45 @@ export function useIdentity() {
       return
     }
     let mounted = true
+    let generation = 0
     const refresh = async () => {
+      const currentGeneration = generation
+      const isCurrent = () => mounted && currentGeneration === generation
       const { data: sessionData, error: sessionError } = await client.auth.getSession()
-      if (!mounted) return
+      if (!isCurrent()) return
       if (sessionError) {
+        // Unknown session state must not expose guest-only entry pages.
+        setHasSession(true)
         setError(sessionError.message)
         setIdentity(null)
         setLoading(false)
         return
       }
       if (!sessionData.session) {
+        setHasSession(false)
         setIdentity(null)
         setError(null)
         setLoading(false)
         return
       }
 
-      const userId = sessionData.session.user.id
+      setHasSession(true)
+      // Verify the stored session with Auth before accepting its user ID.
+      const { data: userData, error: userError } = await client.auth.getUser()
+      if (!isCurrent()) return
+      if (userError || !userData.user) {
+        setIdentity(null)
+        setError(userError?.message ?? 'Your staff session could not be verified. Please sign out and try again.')
+        setLoading(false)
+        return
+      }
+      const userId = userData.user.id
       const { data: rawProfile, error: profileError } = await client
         .from('staff_profiles')
         .select('id, hospital_id, full_name, role, is_active')
         .eq('id', userId)
         .maybeSingle()
-      if (!mounted) return
+      if (!isCurrent()) return
       const profile = parseStaffProfile(rawProfile)
       if (profileError || !profile) {
         setIdentity(null)
@@ -52,7 +69,7 @@ export function useIdentity() {
         .from('ward_access')
         .select('ward_id')
         .eq('staff_id', userId)
-      if (!mounted) return
+      if (!isCurrent()) return
       if (accessError) {
         setIdentity(null)
         setError(accessError.message)
@@ -64,12 +81,21 @@ export function useIdentity() {
     }
 
     void refresh()
-    const { data: subscription } = client.auth.onAuthStateChange(() => {
-      // Run Supabase queries after the auth callback completes.
+    const { data: subscription } = client.auth.onAuthStateChange((event) => {
+      generation += 1
+      setIdentity(null)
+      if (event === 'SIGNED_OUT') {
+        setHasSession(false)
+        setError(null)
+        setLoading(false)
+        return
+      }
+      setLoading(true)
+      // Run Auth and profile queries after Supabase's synchronous callback completes.
       setTimeout(() => { if (mounted) void refresh() }, 0)
     })
-    return () => { mounted = false; subscription.subscription.unsubscribe() }
+    return () => { mounted = false; generation += 1; subscription.subscription.unsubscribe() }
   }, [])
 
-  return { identity, loading, error }
+  return { identity, hasSession, loading, error }
 }

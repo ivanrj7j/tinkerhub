@@ -22,7 +22,7 @@ const stateLabel: Record<string, string> = {
 const timeLabel = (iso: string) => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(iso))
 
 export default function WardBoard({ identity, demoNurseId, scope, selectedNurse, onSelectNurse }: Props) {
-  const [beds, setBeds] = useState<BoardBed[]>(() => demoSessionBeds())
+  const [beds, setBeds] = useState<BoardBed[]>(() => identity ? [] : demoSessionBeds())
   const [covers, setCovers] = useState(0)
   const [wardId, setWardId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -126,7 +126,7 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
         })
         setNow(Date.now())
       }
-      setActionMessage(`${task.title} marked ${action === 'DONE' ? 'done' : 'delayed'}.${identity ? '' : ' Saved in this demo tab only; Supabase was not changed.'}`)
+      setActionMessage(`${task.title} marked ${action === 'DONE' ? 'done' : 'delayed'}.${identity ? '' : ' Saved in this demo tab.'}`)
     } catch (cause) {
       setActionMessage(cause instanceof Error ? cause.message : 'Task update could not be saved.')
     } finally { setBusyTask(null) }
@@ -147,9 +147,9 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
   return (
     <>
       <section className="welcome ward-welcome">
-        <p className="eyebrow">{identity ? 'AUTHORIZED WARD VIEW' : 'FICTIONAL DEMO SNAPSHOT'}</p>
+        <p className="eyebrow">{identity ? 'WARD WORKSPACE' : 'DEMO WARD'}</p>
         <h1>{scope === 'MY' ? 'My Tasks' : 'Ward overview'}</h1>
-        <p className="intro">{identity ? 'Current ward locations and work. Patient identity appears only after an authorized detail request.' : 'A fictional 41-bed ward showing how the board will work.'}</p>
+        <p className="intro">{identity ? 'Current ward locations and work. Patient identity appears only after an authorized detail request.' : 'Review upcoming work and assignments across 41 beds.'}</p>
       </section>
 
       <section className="quick-grid" aria-label="Ward quick information">
@@ -178,7 +178,7 @@ export default function WardBoard({ identity, demoNurseId, scope, selectedNurse,
         {loading && <p className="board-message">Loading ward…</p>}
         {error && <p className="board-message" role="alert">{error} <button type="button" onClick={() => setReload((value) => value + 1)}>Retry</button></p>}
         {actionMessage && <p className="action-message" role="status">{actionMessage}</p>}
-        {!identity && demoNurseId && <p className="demo-task-note">Demo task changes stay in this browser tab, including after refresh. They do not update Supabase.</p>}
+        {!identity && demoNurseId && <p className="demo-task-note">Demo task changes stay in this browser tab, including after refresh.</p>}
         {!loading && !error && scope === 'MY' && layout === 'LIST' && <div className="my-task-list">
           <section className="task-list-section" aria-label="Tasks needing action">
             <div className="task-list-heading"><h3>Needs action <span>{myTasks.actionable.length}</span></h3><p>Your open tasks, most urgent first. Done and Delay are available here.</p></div>

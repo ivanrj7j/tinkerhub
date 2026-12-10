@@ -14,6 +14,7 @@
 - Staff activity history is append-only from the product's perspective. Patient/admission editing is not a hackathon focus; permissions need review before a pilot.
 - Ward activity, handover, and small nurse-work analytics are visible to ward staff for now.
 - Support invited sign-in alongside a clearly marked seeded demo role switcher.
+- Owner-authorized Phase 6 demo setup also supports temporary email/password self-signup for test Auth identities without invitation email. Signup alone grants no staff profile or ward access; the pilot account model remains invitation-based.
 
 ## 12-hour demo scope
 

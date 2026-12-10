@@ -94,6 +94,8 @@ Handover is scoped to a ward and shift. Show unresolved tasks, overdue/delayed i
 
 ### I. Admin recurring task and shift setup
 
+The Phase 6 onboarding extension adds **Staff and access** before Phase 7: a hospital-wide roster, pending request list, and Admin approval of a Nurse or Doctor into a ward and optional current/planned Nurse shift. An account with no profile stays on the access-pending screen and can submit or correct its name. The roster includes staff outside the selected workload-review shift. Signup never selects its own role or ward.
+
 Admins can edit ward-level recurring templates, pause or change a template for an individual admission, and review the effect on future task occurrences. Shift setup selects participating nurses and opens the workload recommendation. Mock ward creation/bed setup is outside the hackathon interaction; the demo opens a pre-seeded ward.
 
 ### J. Mobile quick-action view

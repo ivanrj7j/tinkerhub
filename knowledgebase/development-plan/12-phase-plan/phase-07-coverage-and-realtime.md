@@ -2,6 +2,8 @@
 
 ## Goal
 
+Prerequisite: [staff onboarding and Admin roster](phase-06-staff-onboarding.md) must let an Admin add a second participating Nurse without repeated email invitations.
+
 **Suggested timebox: 60 minutes.**
 
 Enable nurses to ask each other for help and make task ownership changes visible across the ward immediately.

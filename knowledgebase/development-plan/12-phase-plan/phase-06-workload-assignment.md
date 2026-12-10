@@ -36,6 +36,8 @@ Do not train a model, claim optimized clinical staffing, or send direct patient 
 
 ## Knowledgebase references
 
+Before Phase 7, complete the [staff onboarding extension](phase-06-staff-onboarding.md) so signed-in Nurses can join shifts through an Admin-reviewed flow.
+
 - [Domain rules](../../technical-plan/domain-rules-and-live-behavior.md)
 - [Data model](../../technical-plan/data-model.md)
 - [UI/UX flows](../../technical-plan/ui-ux-flows.md)

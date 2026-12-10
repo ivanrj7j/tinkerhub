@@ -10,6 +10,7 @@ This plan sequences the approved React + FastAPI + Supabase work into twelve rev
 4. [Central ward board and view navigation](phase-04-ward-board.md)
 5. [Admissions, recurring tasks, and nurse task actions](phase-05-tasks-and-rounds.md)
 6. [Workload suggestion and shift confirmation](phase-06-workload-assignment.md)
+   - [Staff onboarding prerequisite before Phase 7](phase-06-staff-onboarding.md)
 7. [Emergency cover and live ownership updates](phase-07-coverage-and-realtime.md)
 8. [Doctor communication and medication request flow](phase-08-medication-communication.md)
 9. [Handover, activity history, and nurse-work summaries](phase-09-handover-and-analytics.md)
@@ -24,6 +25,7 @@ This plan sequences the approved React + FastAPI + Supabase work into twelve rev
 - [Phase 03 — Invited sign-in, roles, and demo entry](logs/phase-03.md)
 - [Phase 04 — Central ward board and navigation](logs/phase-04.md)
 - [Phase 05 — Admissions, recurring tasks, and nurse task actions](logs/phase-05.md)
+- [Phase 06 — Workload suggestion and shift confirmation](logs/phase-06.md)
 
 ## How to use the phases
 

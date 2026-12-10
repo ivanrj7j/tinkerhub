@@ -13,9 +13,12 @@ Let invited staff sign in and enter the correct role view, while preserving a fa
 - Add route guards and role-aware navigation for admin, doctor, and nurse views.
 - Add seeded fictional users and a demo role switcher for Admin, Doctor, Nurse A, and Nurse B.
 - Keep the role switcher visibly in demo mode and prevent it from being confused with actual account authorization.
-- If email delivery/invitation setup is unavailable during the hackathon, document a controlled demo fallback using pre-created accounts rather than open public signup.
+- The original Phase 3 fallback for unavailable email delivery was pre-created accounts. The owner later authorized a temporary Phase 6 signup path for the fictional hackathon project.
+- Phase 6 owner update: the fictional hackathon project now has a temporary email/password signup path to create Admin and Nurse test Auth accounts without repeated invitation emails. Supabase Confirm email must be disabled during this setup, and no account receives a role or ward access until the owner runs the controlled provisioning SQL. This owner-directed exception does not change the invited-account model for a future pilot.
 
 ## Deliverables
+
+Security follow-up: staff workspace URLs require an active signed-in staff profile and the matching role. An Auth account awaiting profile provisioning is directed to `/access-pending`; `/signin` and `/signup` are guest-only. Demo personas use separate `/demo/*` URLs with local data and cannot open staff URLs. The `/demo` chooser may retain an existing Auth session for convenient role previews, but it grants no staff access.
 
 - Sign-in/invited account flow.
 - Profile/role lookup and ward access behavior.
@@ -29,7 +32,7 @@ Let invited staff sign in and enter the correct role view, while preserving a fa
 
 ## Scope guard
 
-No OAuth, hospital SSO, production staff directory integration, or public self-signup. Patient identifiers stay hidden on shared views.
+No OAuth, hospital SSO, production staff directory integration, or public self-signup for a future hospital pilot. The Phase 6 hackathon signup exception grants no ward access by itself. Patient identifiers stay hidden on shared views.
 
 ## Knowledgebase references
 

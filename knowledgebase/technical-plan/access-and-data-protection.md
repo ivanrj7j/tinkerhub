@@ -5,8 +5,11 @@ This plan covers fictional demo records and a future hospital pilot. The hackath
 ## Account and role model
 
 - Admin invites staff through the hospital's approved account process.
+- For this fictional hackathon project only, the owner may temporarily allow email/password self-signup with Supabase email confirmation disabled to create test Auth identities without invitations. A new identity has no staff role or ward access until an active Admin approves its pending request in the app or the owner uses the controlled SQL setup. Turn public signup off again after setup. A future hospital pilot retains the approved invitation process.
+- The Phase 6 onboarding extension adds a pending request for the one-hospital hackathon project. Signup captures a self-reported full name in Auth metadata; that metadata never grants a role. The pending request stores the name and Auth email. Only an active Admin in that hospital can approve it as Nurse or Doctor for a ward, optionally adding a Nurse to a current/planned shift. Bootstrap Admin setup remains controlled SQL. A future multi-hospital or real pilot needs invitation or hospital-code enrollment and a new security review.
 - Each staff account belongs to one hospital and has one hospital role: `ADMIN`, `DOCTOR`, or `NURSE`.
 - Staff can have access to one or more wards in that hospital.
+- Staff workspace URLs require a verified Auth user, an active staff profile, and the route's matching role. A signed-in account without an active profile stays on `/access-pending` until provisioning is rechecked or it signs out. Sign-in and signup pages are guest-only. Demo personas use separate `/demo/*` URLs and local data, even when a staff browser session is retained.
 - Nurses see assigned beds/tasks by default; they can open the ward overview according to the agreed role policy.
 - Doctors see all beds and requests in wards they are authorized to access.
 - Admins manage staff, recurring task templates, and shift assignments across the hospital.
