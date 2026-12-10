@@ -23,6 +23,7 @@ Do not add service-role secrets to Vite environment variables; `VITE_` variables
 - `npm run build` — type-check and create a production bundle.
 - `npm run preview` — serve the production bundle locally.
 - `npm run typecheck` — run the TypeScript compiler checks.
+- `npm.cmd run test:unit` — run the focused access, board, and task-flow unit tests on Windows.
 
 ## UI setup
 
@@ -36,4 +37,8 @@ Run `npm.cmd run test:unit` for the focused role and route access tests.
 
 ## Phase 4 ward board
 
-The Ward route provides a bed grid, time-batched rounds, ward counts, nurse view filter, and an operational bed panel. Guest and demo roles see a local fictional snapshot. Signed-in staff with ward access load locations, active placements, task occurrences, and owners from Supabase. The board data query never requests patient names or MRNs. An authorized signed-in staff member can explicitly reveal patient detail inside the bed panel; demo/guest views cannot. Task actions arrive in Phase 5.
+The Ward route provides a bed grid, time-batched rounds, ward counts, nurse view filter, and an operational bed panel. Guest and demo roles see a local fictional snapshot. Signed-in staff with ward access load locations, active placements, task occurrences, and owners from Supabase. The board data query never requests patient names or MRNs. An authorized signed-in staff member can explicitly reveal patient detail inside the bed panel; demo/guest views cannot.
+
+## Phase 5 task actions
+
+My Tasks opens to a flat action queue ordered by urgency and due time for the current Nurse. It shows pending and delayed work with Done/Delay controls; Bed grid shows the same Nurse's work by location. Ward has the ward-wide Bed grid and time-grouped Rounds, where completed or cancelled work remains visible. Delay uses one of three preset reasons. In demo mode changes remain in the browser tab while navigating between routes and after a page refresh; they never write to Supabase. For signed-in staff the actions use the `act_on_task` Supabase RPC from the Phase 5 migration; the app refreshes after a saved action. The recurring B03 demo task creates one next occurrence when completed. The shared board still omits patient identifiers.

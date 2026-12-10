@@ -32,6 +32,7 @@ This repository contains the Ward Coordination prototype: a React + TypeScript f
 - Keep credentials and service-role secrets out of frontend code and version control.
 - Update relevant documentation when a feature changes setup, behavior, data assumptions, or the phase plan.
 - In the completion summary, state what changed and what verification was performed; identify any unverified behavior plainly.
+- When changing views or navigation, check the rendered routes and mode switches at relevant screen sizes. Unit tests for data and available controls do not establish that two views look or behave distinctly. If direct visual inspection is unavailable, record that limit in the phase log and ask the owner for a focused observation.
 
 ## Working with the project owner
 

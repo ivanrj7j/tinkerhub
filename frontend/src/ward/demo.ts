@@ -26,7 +26,44 @@ export function demoBeds(now = Date.now()): BoardBed[] {
         ownerId: nurse.id,
         ownerName: nurse.name,
         priority: number % 9 === 0 ? 'CRITICAL' : number % 5 === 0 ? 'HIGH' : 'ROUTINE',
-      }],
+      }, ...(number === 3 ? [{
+        id: 'demo-recurring-vitals-3', title: 'Vitals recheck',
+        dueAt: new Date(now + 17 * 60_000).toISOString(),
+        scheduledFor: new Date(now + 17 * 60_000).toISOString(),
+        status: 'PENDING' as const, ownerId: nurse.id, ownerName: nurse.name,
+        priority: 'ROUTINE' as const, templateId: 'demo-vitals-template', intervalMinutes: 30,
+        events: [{ type: 'CREATED', at: new Date(now).toISOString(), actor: 'Demo system' }],
+      }] : [])],
     }
   })
+}
+
+let currentDemoBeds: BoardBed[] | null = null
+const demoStorageKey = 'ward-demo-beds-v1'
+type DemoStore = Pick<Storage, 'getItem' | 'setItem'>
+
+function browserDemoStore(): DemoStore | null {
+  try { return sessionStorage } catch { return null }
+}
+
+export function demoSessionBeds(store: DemoStore | null = browserDemoStore()): BoardBed[] {
+  try {
+    const stored = store?.getItem(demoStorageKey)
+    if (stored) {
+      const parsed: unknown = JSON.parse(stored)
+      if (Array.isArray(parsed) && parsed.length === 41 && parsed.every((bed) => bed && Array.isArray(bed.tasks))) {
+        currentDemoBeds = parsed as BoardBed[]
+        return currentDemoBeds
+      }
+    }
+  } catch { /* A blocked or invalid tab store falls back to the in-memory demo. */ }
+  currentDemoBeds ??= demoBeds()
+  saveDemoSessionBeds(currentDemoBeds, store)
+  return currentDemoBeds
+}
+
+export function saveDemoSessionBeds(beds: BoardBed[], store: DemoStore | null = browserDemoStore()): void {
+  currentDemoBeds = beds
+  try { store?.setItem(demoStorageKey, JSON.stringify(beds)) }
+  catch { /* Demo actions still work in memory when tab storage is blocked. */ }
 }

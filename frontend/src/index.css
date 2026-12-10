@@ -96,6 +96,27 @@ h1 { max-width: 620px; margin-bottom: 12px; font-size: clamp(32px, 5vw, 48px); l
 .round-row em { font-weight: 700; }
 .board-message { margin: 18px 0; color: var(--muted); }
 .board-message button { margin-left: 8px; color: var(--green); border: 0; background: transparent; cursor: pointer; }
+.action-message { margin: 12px 0; padding: 10px 12px; border-radius: 9px; background: #eaf5f0; color: var(--ink); font-size: 13px; }
+.demo-task-note { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+.my-task-list { display: grid; gap: 26px; }
+.task-list-section { display: grid; gap: 8px; }
+.task-list-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 2px; }
+.task-list-heading h3 { display: flex; gap: 8px; align-items: baseline; margin: 0; font-size: 18px; }
+.task-list-heading h3 span { color: var(--muted); font-size: 13px; }
+.task-list-heading p, .view-description { margin: 0; color: var(--muted); font-size: 13px; }
+.view-description { margin-bottom: -4px; }
+.my-task-row { display: flex; align-items: center; gap: 12px; padding: 9px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 10px; background: white; }
+.task-list-history-note { margin: 0; padding: 11px 13px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 13px; }
+.my-task-open { flex: 1; min-width: 0; display: grid; grid-template-columns: 58px minmax(100px, 1fr) 160px 110px; align-items: center; gap: 10px; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.my-task-open span { color: var(--muted); font-size: 13px; }
+.my-task-open:hover strong, .my-task-open:focus-visible strong { color: var(--green); }
+.task-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.task-actions button, .task-actions select { min-height: 34px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); font: inherit; font-size: 12px; }
+.task-actions button { color: var(--green); font-weight: 700; cursor: pointer; }
+.task-actions button:hover { background: #eaf5f0; }
+.task-actions button:disabled { opacity: .5; cursor: wait; }
+.task-history { display: grid; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.task-history strong { font-size: 12px; }
 .panel-backdrop { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: flex-end; background: #12231d66; }
 .bed-panel { width: min(430px, 100%); height: 100%; overflow: auto; padding: 24px; background: white; box-shadow: -8px 0 30px #12231d25; }
 .panel-head { display: flex; justify-content: space-between; align-items: start; gap: 20px; border-bottom: 1px solid var(--line); }
@@ -109,6 +130,7 @@ h1 { max-width: 620px; margin-bottom: 12px; font-size: clamp(32px, 5vw, 48px); l
 .patient-boundary button { padding: 10px 14px; border: 0; border-radius: 9px; background: var(--green); color: white; cursor: pointer; }
 @media (max-width: 1200px) { .bed-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 850px) { .bed-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .round-row { grid-template-columns: 60px 1fr 100px; } .round-row span:nth-of-type(2), .round-row em { display: none; } }
+@media (max-width: 850px) { .my-task-row { align-items: stretch; flex-direction: column; } .my-task-open { grid-template-columns: 56px 1fr; } }
 
 @media (max-width: 700px) {
   .app-shell, .app-shell-wide { width: min(100% - 32px, 560px); }

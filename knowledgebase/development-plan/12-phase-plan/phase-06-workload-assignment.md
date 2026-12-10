@@ -15,6 +15,7 @@ Show a transparent, data-informed workload split that a charge admin can review,
 - Build a side-by-side current/recommended assignment review with estimated load per nurse.
 - Explain main recommendation drivers in plain language; do not market it as a clinical staffing decision.
 - Allow the admin to edit the suggestion and explicitly confirm assignments for the shift.
+- When confirming a shift, attach pending recurring occurrences with no shift that fall in its due window, assign their confirmed Nurse owner, and record the shift/owner change as a task event.
 - Record proposed plan, confirmed plan, confirmer, and time.
 
 ## Deliverables

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bedState, filterBeds, groupRounds, summarizeWard } from './board.ts'
+import { bedState, boardLayouts, filterBeds, groupRounds, summarizeWard } from './board.ts'
 import type { BoardBed } from './board.ts'
 
 const now = Date.parse('2026-12-10T10:00:00Z')
@@ -48,4 +48,9 @@ test('rounds retain delayed and done tasks as clearly labeled history', () => {
   const rounds = groupRounds(withHistory, now)
   assert.deepEqual(rounds.map((group) => group.label), ['Delayed', 'Done'])
   assert.deepEqual(rounds.flatMap((group) => group.tasks.map((task) => task.id)), ['delayed', 'done'])
+})
+
+test('My Tasks has list and bed grid while Ward has bed grid and rounds', () => {
+  assert.deepEqual(boardLayouts('MY'), ['LIST', 'GRID'])
+  assert.deepEqual(boardLayouts('WARD'), ['GRID', 'ROUNDS'])
 })

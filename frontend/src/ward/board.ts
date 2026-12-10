@@ -8,6 +8,11 @@ export type BoardTask = {
   ownerId: string | null
   ownerName: string | null
   priority: 'ROUTINE' | 'HIGH' | 'CRITICAL'
+  scheduledFor?: string
+  templateId?: string | null
+  intervalMinutes?: number | null
+  delayReason?: string | null
+  events?: Array<{ type: string; at: string; actor: string; reason?: string }>
 }
 export type BoardBed = {
   id: string
@@ -18,6 +23,11 @@ export type BoardBed = {
 }
 export type BedState = 'EMPTY' | 'OVERDUE' | 'DUE_SOON' | 'DELAYED' | 'UPCOMING' | 'DONE' | 'CANCELLED' | 'CLEAR'
 export type RoundGroup = { label: string; tasks: Array<BoardTask & { bedLabel: string; bedId: string }> }
+export type BoardLayout = 'LIST' | 'GRID' | 'ROUNDS'
+
+export function boardLayouts(scope: 'WARD' | 'MY'): BoardLayout[] {
+  return scope === 'MY' ? ['LIST', 'GRID'] : ['GRID', 'ROUNDS']
+}
 
 export function taskDueState(task: BoardTask, now: number): 'OVERDUE' | 'DUE_SOON' | 'UPCOMING' | TaskStatus {
   if (task.status !== 'PENDING') return task.status

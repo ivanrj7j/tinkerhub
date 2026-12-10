@@ -69,6 +69,8 @@ The model should represent a hospital as a tenant and keep reusable patient iden
 
 `TaskTemplate` defines a ward-level task pattern: title, category, schedule/interval, priority, estimated effort, and active state. An `AdmissionTaskOverride` can change or pause that pattern for one admission. A `Task` is one actual scheduled occurrence and has its own due time, current owner, state, and shift context. The task keeps a reference to its originating template when applicable, but remains independently auditable after the template changes.
 
+A recurring occurrence due beyond configured shifts can exist with no `shift_id` and no current owner. This keeps it visible as unassigned ward work without attributing it to an ended shift or Nurse. Shift setup must explicitly attach it to the appropriate shift and confirm ownership; the creation event records the initial unassigned state.
+
 ### Task state and event history
 
 `Task` stores the current state for efficient board display. `TaskEvent` stores every meaningful action: task created/edited, assigned/reassigned, marked done/delayed/cancelled, or covered. Events include actor, timestamp, event type, and relevant old/new values. The event trail is append-only through normal product behavior; corrections are new events, not edits to old events.
