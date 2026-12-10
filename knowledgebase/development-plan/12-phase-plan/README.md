@@ -17,6 +17,10 @@ This plan sequences the approved React + FastAPI + Supabase work into twelve rev
 11. [Admin controls, alerts, and demo utilities](phase-11-admin-alerts-demo.md)
 12. [End-to-end hardening and presentation](phase-12-integration-and-pitch.md)
 
+## Implementation logs
+
+- [Phase 01 — Project foundation and app shell](logs/phase-01.md)
+
 ## How to use the phases
 
 - A phase is complete when its **Done when** criteria are met and the core flow still works.

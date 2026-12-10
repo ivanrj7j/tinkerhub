@@ -30,3 +30,14 @@ This repository contains the Ward Coordination prototype: a React + TypeScript f
 - Keep credentials and service-role secrets out of frontend code and version control.
 - Update relevant documentation when a feature changes setup, behavior, data assumptions, or the phase plan.
 - In the completion summary, state what changed and what verification was performed; identify any unverified behavior plainly.
+
+## Working with the project owner
+
+- After completing each phase, write `knowledgebase/development-plan/12-phase-plan/logs/phase-NN.md` before reporting completion. Record every meaningful change, files added or changed, setup or dependency changes, verification performed and its result, and any unfinished or unverified item.
+- Each phase log must give the owner copyable commands and manual steps to try that phase, followed by the expected result for each step. Include the platform or prerequisite when it matters. Link the log from the phase plan index.
+- When the owner later reports test results, screenshots, bugs, or other observations for a phase, append them to that phase's log with the date, distinguish observed behavior from agent verification, and record any follow-up or unresolved check. Update the log again after a fix.
+- State clearly when a phase adds no feature unit tests under the test-first rule, or list the feature tests written and run.
+- At the end of each phase, summarize what was completed and list any concrete actions, information, screenshots, or access the project owner needs to provide for the next work.
+- If owner input, a screenshot, sample data, or access to an external admin console is needed to proceed, ask during the phase as soon as the dependency is clear. State why it is needed and continue independent work while waiting.
+- Do not ask the owner to perform actions that can be completed safely in the repository or through already available tools.
+- Before a phase that requires Supabase project setup or dashboard interaction, inspect the repository and available configuration first, then request only the missing project-specific values or owner-only action. Never ask the owner to share service-role secrets in chat or commit them.
