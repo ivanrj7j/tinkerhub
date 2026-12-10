@@ -1,0 +1,47 @@
+# Supabase foundation
+
+Phase 02 defines the schema in `migrations/202612100001_foundation.sql` and a repeatable fictional location seed in `seed.sql`. Apply the migration before the seed in a dedicated hackathon Supabase project. Keep migration history in the repository; do not make undocumented dashboard-only schema changes.
+
+After applying both files, run `verify_phase02.sql` in the SQL Editor. It checks the seed, RLS, and bed reuse inside a transaction that ends with `ROLLBACK`.
+
+The seed creates one fictional hospital, one General Medicine ward, 41 available beds labeled `B01`–`B41`, and a zero-offset demo clock. Staff Auth identities, patient admissions, tasks, and full presentation data belong to later phases. No real hospital data belongs in this project.
+
+## Entity relationship map
+
+```mermaid
+erDiagram
+  HOSPITALS ||--o{ WARDS : contains
+  HOSPITALS ||--o{ STAFF_PROFILES : employs
+  HOSPITALS ||--o{ PATIENTS : registers
+  WARDS ||--o{ BEDS : contains
+  WARDS ||--o{ WARD_ACCESS : grants
+  STAFF_PROFILES ||--o{ WARD_ACCESS : receives
+  PATIENTS ||--o{ ADMISSIONS : has
+  WARDS ||--o{ ADMISSIONS : receives
+  ADMISSIONS ||--o{ BED_ASSIGNMENTS : placed_in
+  BEDS ||--o{ BED_ASSIGNMENTS : hosts
+  WARDS ||--o{ SHIFTS : schedules
+  SHIFTS ||--o{ SHIFT_STAFF : includes
+  SHIFTS ||--o{ SHIFT_BED_ASSIGNMENTS : allocates
+  ADMISSIONS ||--o{ TASKS : requires
+  TASK_TEMPLATES ||--o{ TASKS : generates
+  TASKS ||--o{ TASK_EVENTS : records
+  TASKS ||--o{ COVER_REQUESTS : offered_for
+  ADMISSIONS ||--o{ MEDICATION_REQUESTS : receives
+  MEDICATION_CATALOG ||--o{ MEDICATION_REQUESTS : selected_in
+  MEDICATION_REQUESTS ||--o{ MEDICATION_EVENTS : records
+```
+
+Patient identity is in `patients`. Each stay is in `admissions`; its bed moves are time-bounded `bed_assignments`. A bed has no patient column, so a later admission can use it without inheriting the prior admission's tasks. Two partial unique indexes prevent simultaneous active placements for one bed or one admission. Template occurrences are unique per admission, template, and scheduled time. Events remain separate from mutable task and medication request state.
+
+## Access baseline and Phase 03 review
+
+Every public table has RLS enabled and no client policies. This intentionally denies anon/authenticated client access until Phase 03 adds reviewed policies. The following work remains:
+
+- Define hospital admin and ward staff read/write policies using the authenticated profile and `ward_access` scope. Protect patient identity and authorized detail views separately from the shared board.
+- Define invited-user profile creation and role changes through a trusted admin path. The demo switcher must never bypass RLS.
+- Limit task, cover, medication, shift, and demo-setting mutations by role and ward. Enforce actor attribution and append-only event writes through trusted transitions.
+- Review role checks for nurse assignment, doctor reply, and patient/admission edits. The schema enforces relationships and uniqueness but does not yet validate every workflow transition or overlapping time range.
+- Decide access to the hospital metadata and shared display without exposing patient identifiers.
+
+Apply migrations and seeds with project admin access through the Supabase CLI or SQL editor. Do not place database passwords or service-role keys in tracked files or frontend environment variables.

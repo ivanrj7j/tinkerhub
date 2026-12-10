@@ -26,6 +26,7 @@ This repository contains the Ward Coordination prototype: a React + TypeScript f
 ## Implementation practices
 
 - Keep changes aligned with the existing React + TypeScript, FastAPI, and Supabase architecture and the project knowledgebase.
+- Before starting each phase, read its phase node and the relevant product and technical knowledgebase pages. During implementation, cross-reference them whenever a data field, behavior, permission, or boundary is uncertain; do not invent missing product details. After implementation, compare the result with the phase's **Done when** criteria and relevant knowledgebase rules, and record gaps in the phase log.
 - Prefer small, reviewable changes within the current phase. Avoid adding dependencies or abstractions without a concrete feature need.
 - Keep credentials and service-role secrets out of frontend code and version control.
 - Update relevant documentation when a feature changes setup, behavior, data assumptions, or the phase plan.
