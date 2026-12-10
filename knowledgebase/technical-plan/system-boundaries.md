@@ -10,6 +10,20 @@
 - **FastAPI:** custom workload recommendation logic and any orchestration that needs a trusted server-side boundary. It should not duplicate standard auth/database services without a reason.
 - **Supabase Storage:** not needed for the MVP; defer unless a later requirement introduces files.
 
+## Approved supporting libraries
+
+- **Frontend foundation:** Vite, React, TypeScript.
+- **UI and styling:** Tailwind CSS with shadcn/ui components; Lucide React for icons.
+- **Supabase client:** `@supabase/supabase-js`.
+- **Server state:** TanStack Query if useful for loading/cache invalidation across several views; keep local interaction state in React initially.
+- **Forms and input validation:** React Hook Form and Zod for admin forms where they reduce hand-written state/validation.
+- **Routing:** React Router for normal staff pages; the ward display can have its own focused route.
+- **Date/time utilities:** `date-fns` for due windows and shifts.
+- **Backend:** FastAPI and Pydantic; `supabase-py` only if FastAPI needs direct Supabase access.
+- **Charts:** no chart package initially; use labeled counts and simple workload bars.
+
+Do not add a global state package, full data-grid package, or chart framework unless an actual screen needs it. The ward grid and workload view are small enough for purpose-built components in the MVP.
+
 ## Ownership rules
 
 - Supabase Auth establishes the signed-in identity. Application records map that identity to one hospital role and ward access.

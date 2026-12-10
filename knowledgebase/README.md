@@ -11,6 +11,7 @@ This directory is a lightweight, linked knowledge graph for the hackathon produc
 - [Evidence and assumptions](evidence-and-assumptions.md) — what has been informed by a nurse, what web research suggests, and what remains unverified.
 - [Feature development plan](development-plan/README.md) — the approved feature-focused plan subgraph for the hackathon MVP.
 - [Technical planning](technical-plan/README.md) — data model, UI/UX flows, system responsibilities, domain rules, privacy boundaries, and delivery phases.
+- [12-phase development plan](development-plan/12-phase-plan/README.md) — phase index and detailed implementation milestones.
 
 ## Graph overview
 
@@ -29,7 +30,16 @@ graph TD
   Tech --> Plan
   Tech --> Workflow
   Tech --> Evidence
+  Tech --> Phases[12-phase development plan]
+  Phases --> Tech
 ```
+
+## Suggested reading order
+
+1. [Product objective](product-objective.md)
+2. [Feature development plan](development-plan/README.md)
+3. [Technical planning](technical-plan/README.md)
+4. [12-phase development plan](development-plan/12-phase-plan/README.md)
 
 ## Source of truth
 

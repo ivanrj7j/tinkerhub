@@ -51,6 +51,46 @@ The model should represent a hospital as a tenant and keep reusable patient iden
 - Medication request approval and medication administration are separate events and states.
 - Workload analytics should be derived from task/cover/shift events for the MVP rather than maintaining a second manually updated analytics ledger.
 
+## Domain model details
+
+### Hospital, ward, and bed
+
+`Hospital` is the tenant boundary. A `Ward` belongs to one hospital; a `Bed` belongs to one ward and uses a ward-local label. Bed state describes the physical location (for example, available or in use), while patient stay and placement are represented by admissions and bed-assignment records. Do not store a permanent patient reference directly on a bed.
+
+### Patient and admission
+
+`Patient` is the hospital-scoped identity record. It contains the hospital-issued medical record number and direct identifying/demographic fields needed by the future product. The MRN is unique only within its hospital. `Admission` represents one stay and holds time-sensitive clinical context, ward, admission/discharge times, acuity, and status. The same patient can have multiple admissions. An admission may have multiple sequential `BedAssignment` records as the patient moves.
+
+### Staff, shift, and responsibility
+
+`StaffProfile` maps one authenticated account to one hospital and one role. `WardAccess` gives the staff member access to one or more wards. `Shift` defines a ward's staffing period. `ShiftStaff` records who is working; `ShiftBedAssignment` records which nurse is responsible for which active admission/bed during that shift. A responsibility can be reassigned, with the change recorded in history. Accepted emergency cover can transfer a single task without changing the nurse's other bed assignments.
+
+### Recurring task template and task occurrence
+
+`TaskTemplate` defines a ward-level task pattern: title, category, schedule/interval, priority, estimated effort, and active state. An `AdmissionTaskOverride` can change or pause that pattern for one admission. A `Task` is one actual scheduled occurrence and has its own due time, current owner, state, and shift context. The task keeps a reference to its originating template when applicable, but remains independently auditable after the template changes.
+
+### Task state and event history
+
+`Task` stores the current state for efficient board display. `TaskEvent` stores every meaningful action: task created/edited, assigned/reassigned, marked done/delayed/cancelled, or covered. Events include actor, timestamp, event type, and relevant old/new values. The event trail is append-only through normal product behavior; corrections are new events, not edits to old events.
+
+### Medication communication model
+
+`MedicationCatalog` provides the predefined choices. `MedicationRequest` captures a nurse's request for an admission and the doctor's response. `MedicationEvent` records each transition and the separate nurse-reported outcome (administered, held, not administered, or cancelled). Request approval and administration remain distinct concepts. No model state should imply the app itself placed a clinical order or validated safety.
+
+### Analytics model
+
+For the MVP, compute small nurse-work summaries from `Task`, `TaskEvent`, `CoverRequest`, and `ShiftBedAssignment` records. Useful measures include assigned/completed/delayed/overdue counts, estimated load, cover requested/accepted, and shift-level totals. Historical data should be grouped by hospital/ward/shift; avoid storing a duplicate aggregate until performance requires it.
+
+## Data integrity and deletion behavior
+
+- Hospital/ward ownership is required on every record, directly or through a parent relationship.
+- Use restrictive delete behavior for patients, admissions, tasks, and audit events. Prefer discharge, deactivation, or cancellation states over destructive deletion.
+- A bed must not have two active admissions at once; an admission must not have two active bed placements at once.
+- A task must have one current owner when assigned. Cover acceptance updates that owner once and records the transition.
+- Recurring task instances must be unique for their template/admission/scheduled occurrence to avoid duplicates after retries.
+- Authenticated user identity is referenced by staff/action records; audit history should survive staff deactivation.
+- The demo clock offset is presentation state and must not rewrite clinical/task timestamps.
+
 ## Lifecycle rules
 
 1. Admission creates/links a patient and begins with no bed or one bed assignment.

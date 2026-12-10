@@ -4,12 +4,14 @@ This subgraph translates the product decisions into a technical blueprint for Re
 
 ## Plan nodes
 
+- [Approved libraries](approved-libraries.md) — lean library set for the current React, FastAPI, and Supabase work.
 - [System boundaries and responsibilities](system-boundaries.md) — how React, FastAPI, and Supabase divide work.
 - [Normalized data model](data-model.md) — entities, relationships, key fields, and lifecycle rules.
 - [Access and data protection](access-and-data-protection.md) — roles, hospital/ward scope, direct identifiers, and activity history.
 - [UI/UX flow plan](ui-ux-flows.md) — shared ward screen, regular web application, mobile quick actions, and navigation.
 - [Domain rules and live behavior](domain-rules-and-live-behavior.md) — recurring tasks, workload suggestions, task ownership, medication requests, and alerts.
 - [Seed data, recovery, and delivery plan](seed-recovery-delivery.md) — demo dataset, failure behavior, deferred work, and planning sequence.
+- [12-phase development plan](../development-plan/12-phase-plan/README.md) — implementation sequence with one detailed node per phase.
 
 ## Relationship graph
 
