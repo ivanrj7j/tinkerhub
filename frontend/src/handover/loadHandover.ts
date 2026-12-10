@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { ruleEventTableUnavailable } from './handover'
 import type { HandoverCover, HandoverTask } from './handover'
 import { syncWardShifts } from '../assignment/syncShifts'
 
@@ -7,6 +8,7 @@ export type HandoverWork = HandoverTask & { title: string; bedLabel: string; pri
 export type Activity = { id: string; at: string; actor: string; action: string; bedLabel: string; detail: string }
 export type HandoverSnapshot = {
   shifts: ShiftRow[]; shift: ShiftRow | null; tasks: HandoverWork[]
+  demoOffsetMinutes: number
   nurses: Array<{ id: string; name: string }>
   medication: Array<{ id: string; status: string; bedLabel: string; item: string }>
   covers: Array<HandoverCover & { id: string; bedLabel: string; taskTitle: string }>
@@ -16,15 +18,18 @@ export type HandoverSnapshot = {
 export async function loadHandover(wardId: string, hospitalId: string, shiftId?: string | null): Promise<HandoverSnapshot> {
   if (!supabase) throw new Error('Supabase is not configured')
   await syncWardShifts(wardId)
+  const demoResult = await supabase.from('demo_settings').select('time_offset_minutes').eq('ward_id', wardId).maybeSingle()
+  if (demoResult.error) throw demoResult.error
+  const demoOffsetMinutes = demoResult.data?.time_offset_minutes ?? 0
   const shiftsResult = await supabase.from('shifts').select('id,ward_id,starts_at,ends_at,status')
     .eq('ward_id', wardId).order('starts_at', { ascending: false }).limit(12)
   if (shiftsResult.error) throw shiftsResult.error
   const shifts = shiftsResult.data ?? []
   const now = Date.now()
   const shift = shifts.find((item) => item.id === shiftId) ?? shifts.find((item) => Date.parse(item.starts_at) <= now && Date.parse(item.ends_at) > now) ?? shifts[0] ?? null
-  if (!shift) return { shifts, shift: null, tasks: [], nurses: [], medication: [], covers: [], activity: [] }
+  if (!shift) return { shifts, shift: null, tasks: [], nurses: [], medication: [], covers: [], activity: [], demoOffsetMinutes }
 
-  const [tasksResult, admissionsResult, placementsResult, bedsResult, staffResult, medicationResult, catalogResult, shiftStaffResult] = await Promise.all([
+  const [tasksResult, admissionsResult, placementsResult, bedsResult, staffResult, medicationResult, catalogResult, shiftStaffResult, ruleEventsResult] = await Promise.all([
     supabase.from('tasks').select('id,admission_id,title,status,due_at,current_owner_id,estimated_minutes,priority').eq('shift_id', shift.id),
     supabase.from('admissions').select('id,acuity').eq('ward_id', wardId),
     supabase.from('bed_assignments').select('admission_id,bed_id,assigned_from').eq('ward_id', wardId).order('assigned_from', { ascending: false }),
@@ -33,8 +38,11 @@ export async function loadHandover(wardId: string, hospitalId: string, shiftId?:
     supabase.from('medication_requests').select('id,admission_id,catalog_id,status,requested_at').eq('ward_id', wardId),
     supabase.from('medication_catalog').select('id,label'),
     supabase.from('shift_staff').select('staff_id').eq('shift_id', shift.id),
+    supabase.from('admin_rule_events').select('id,admission_id,actor_id,event_type,detail,occurred_at')
+      .eq('ward_id', wardId).gte('occurred_at', shift.starts_at).lt('occurred_at', shift.ends_at),
   ])
   for (const result of [tasksResult, admissionsResult, placementsResult, bedsResult, staffResult, medicationResult, catalogResult, shiftStaffResult]) if (result.error) throw result.error
+  if (ruleEventsResult.error && !ruleEventTableUnavailable(ruleEventsResult.error.code)) throw ruleEventsResult.error
   const names = new Map((staffResult.data ?? []).map((item) => [item.id, item.full_name]))
   const nurseIds = new Set((staffResult.data ?? []).filter((item) => item.role === 'NURSE').map((item) => item.id))
   const beds = new Map((bedsResult.data ?? []).map((item) => [item.id, item.label]))
@@ -69,6 +77,9 @@ export async function loadHandover(wardId: string, hospitalId: string, shiftId?:
     bedLabel: admissionBed.get(item.admission_id) ?? 'Bed', item: catalog.get(item.catalog_id) ?? 'Catalog item' }))
   const medicationById = new Map(medication.map((item) => [item.id, item]))
   const activity: Activity[] = [
+    ...(ruleEventsResult.data ?? []).map((event) => ({ id: event.id, at: event.occurred_at,
+      actor: names.get(event.actor_id) ?? 'Admin', action: event.event_type,
+      bedLabel: event.admission_id ? admissionBed.get(event.admission_id) ?? 'Bed' : 'Ward', detail: event.detail })),
     ...(eventsResult.data ?? []).map((event) => ({ id: event.id, at: event.occurred_at,
       actor: event.actor_id ? names.get(event.actor_id) ?? 'Ward staff' : 'System', action: event.event_type,
       bedLabel: taskById.get(event.task_id)?.bedLabel ?? 'Bed', detail: taskById.get(event.task_id)?.title ?? 'Task' })),
@@ -79,5 +90,5 @@ export async function loadHandover(wardId: string, hospitalId: string, shiftId?:
     })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   return { shifts, shift, tasks, nurses: (shiftStaffResult.data ?? []).filter((row) => nurseIds.has(row.staff_id))
-    .map((row) => ({ id: row.staff_id, name: names.get(row.staff_id) ?? 'Nurse' })), medication, covers, activity }
+    .map((row) => ({ id: row.staff_id, name: names.get(row.staff_id) ?? 'Nurse' })), medication, covers, activity, demoOffsetMinutes }
 }

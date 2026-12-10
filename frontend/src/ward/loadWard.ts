@@ -4,7 +4,7 @@ import type { CoverRequest } from './coverFlow'
 import { syncWardShifts } from '../assignment/syncShifts'
 
 export type ShiftNurse = { id: string; name: string }
-export type WardSnapshot = { beds: BoardBed[]; covers: CoverRequest[]; shiftNurses: Record<string, ShiftNurse[]> }
+export type WardSnapshot = { beds: BoardBed[]; covers: CoverRequest[]; shiftNurses: Record<string, ShiftNurse[]>; demoOffsetMinutes: number }
 
 export async function loadWard(wardId: string): Promise<WardSnapshot> {
   if (!supabase) throw new Error('Supabase is not configured')
@@ -12,7 +12,7 @@ export async function loadWard(wardId: string): Promise<WardSnapshot> {
   const expiry = await supabase.rpc('expire_task_covers', { p_ward_id: wardId })
   if (expiry.error) throw expiry.error
   const now = new Date().toISOString()
-  const [bedsResult, placementResult, admissionResult, taskResult, staffResult, currentShiftResult] = await Promise.all([
+  const [bedsResult, placementResult, admissionResult, taskResult, staffResult, currentShiftResult, demoResult] = await Promise.all([
     supabase.from('beds').select('id,label').eq('ward_id', wardId).order('label'),
     supabase.from('bed_assignments').select('bed_id,admission_id').eq('ward_id', wardId).is('assigned_until', null),
     supabase.from('admissions').select('id,acuity').eq('ward_id', wardId).eq('status', 'ACTIVE'),
@@ -20,8 +20,9 @@ export async function loadWard(wardId: string): Promise<WardSnapshot> {
     supabase.from('staff_profiles').select('id,full_name,role,is_active'),
     supabase.from('shifts').select('id').eq('ward_id', wardId).eq('status', 'ACTIVE')
       .lte('starts_at', now).gt('ends_at', now).order('starts_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('demo_settings').select('time_offset_minutes').eq('ward_id', wardId).maybeSingle(),
   ])
-  for (const result of [bedsResult, placementResult, admissionResult, taskResult, staffResult, currentShiftResult]) {
+  for (const result of [bedsResult, placementResult, admissionResult, taskResult, staffResult, currentShiftResult, demoResult]) {
     if (result.error) throw result.error
   }
 
@@ -102,7 +103,7 @@ export async function loadWard(wardId: string): Promise<WardSnapshot> {
         tasks: admissionId ? tasksByAdmission.get(admissionId) ?? [] : [],
       }
     }),
-    covers, shiftNurses,
+    covers, shiftNurses, demoOffsetMinutes: demoResult.data?.time_offset_minutes ?? 0,
   }
 }
 

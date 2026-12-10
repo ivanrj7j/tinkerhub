@@ -10,8 +10,14 @@ begin
     or not has_function_privilege('authenticated', 'public.sync_ward_shifts(uuid)', 'EXECUTE')
     or has_function_privilege('anon', 'public.sync_ward_shifts(uuid)', 'EXECUTE')
   then raise exception 'Shift scheduling RPC grants are incorrect'; end if;
-  if has_table_privilege('authenticated', 'public.shifts', 'INSERT,UPDATE,DELETE')
-    or has_table_privilege('authenticated', 'public.shift_staff', 'INSERT,UPDATE,DELETE')
+  if not has_table_privilege('authenticated', 'public.shifts', 'SELECT')
+    or not has_table_privilege('authenticated', 'public.shift_staff', 'SELECT')
+    or has_table_privilege('anon', 'public.shifts', 'SELECT')
+    or has_table_privilege('anon', 'public.shift_staff', 'SELECT')
+    or has_table_privilege('authenticated', 'public.shifts', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+    or has_table_privilege('authenticated', 'public.shift_staff', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+    or has_table_privilege('anon', 'public.shifts', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+    or has_table_privilege('anon', 'public.shift_staff', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
   then raise exception 'Direct shift table writes must remain denied'; end if;
 end $$;
 

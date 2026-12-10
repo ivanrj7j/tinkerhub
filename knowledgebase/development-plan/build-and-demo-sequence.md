@@ -46,7 +46,7 @@ The schedule is a guide. If time slips, protect the central ward board, task/cov
 
 ## Fallback demo
 
-If a feature is unstable, use the seeded starting state and role switcher to show the workflow in sequence. Do not rely on live time passing, external email delivery, or real patient information during judging.
+If a feature is unstable, use the seeded starting state and the existing signed-in fictional accounts to show the workflow in sequence. The old local role switcher was retired after Phase 7. Do not rely on live time passing, external email delivery, or real patient information during judging. See the [current demo runbook](12-phase-plan/demo-runbook.md).
 
 ## Related nodes
 

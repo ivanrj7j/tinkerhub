@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { summarizeHandover } from './handover'
 import { loadHandover } from './loadHandover'
 import type { HandoverSnapshot } from './loadHandover'
+import { demoNow } from '../admin/demo'
 
 const dateTime = (value: string) => new Date(value).toLocaleString()
 const bedPath = (label: string) => `/ward?bed=${encodeURIComponent(label)}`
@@ -15,6 +16,11 @@ export default function HandoverPage({ identity }: { identity: Identity }) {
   const [shiftId, setShiftId] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [realNow, setRealNow] = useState(Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setRealNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
   useEffect(() => {
     if (!wardId) return
     let active = true
@@ -31,14 +37,18 @@ export default function HandoverPage({ identity }: { identity: Identity }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: `ward_id=eq.${wardId}` }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'medication_requests', filter: `ward_id=eq.${wardId}` }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cover_requests' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'demo_settings', filter: `ward_id=eq.${wardId}` }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_rule_events', filter: `ward_id=eq.${wardId}` }, refresh)
       .subscribe()
     return () => { void client.removeChannel(channel) }
   }, [wardId])
-  const summary = snapshot ? summarizeHandover(snapshot.tasks, snapshot.medication, snapshot.covers, Date.now(), snapshot.nurses) : null
-  const exceptions = snapshot?.tasks.filter((task) => task.status === 'DELAYED' || (task.status === 'PENDING' && Date.parse(task.dueAt) < Date.now())) ?? []
+  const displayNow = demoNow(realNow, snapshot?.demoOffsetMinutes ?? 0)
+  const summary = snapshot ? summarizeHandover(snapshot.tasks, snapshot.medication, snapshot.covers, displayNow, snapshot.nurses) : null
+  const exceptions = snapshot?.tasks.filter((task) => task.status === 'DELAYED' || (task.status === 'PENDING' && Date.parse(task.dueAt) < displayNow)) ?? []
   return <section className="handover-page">
     <p className="eyebrow">WARD HANDOVER</p><h1>Shift handover</h1>
     <p className="intro">Unresolved coordination work and attributed activity for this ward. Counts describe workload, not staff quality.</p>
+    {snapshot && snapshot.demoOffsetMinutes > 0 && <p className="demo-clock-label">Demo display clock +{snapshot.demoOffsetMinutes} min · stored event times are unchanged</p>}
     {error && <p className="assignment-error" role="alert">{error}</p>}
     {!wardId && <p role="alert">No ward access is configured for this account.</p>}
     {!snapshot && !error && wardId && <p>Loading handover…</p>}
@@ -68,7 +78,7 @@ export default function HandoverPage({ identity }: { identity: Identity }) {
       </section>
       <section className="handover-section"><h2>Activity history</h2><p>Read-only events, latest first.</p>
         {snapshot.activity.length === 0 && <p>No activity on this shift yet.</p>}
-        <ol className="handover-activity">{snapshot.activity.map((event) => <li key={event.id}><time>{dateTime(event.at)}</time> · {event.actor} · {event.action} · <Link to={bedPath(event.bedLabel)}>{event.bedLabel}</Link> · {event.detail}</li>)}</ol>
+        <ol className="handover-activity">{snapshot.activity.map((event) => <li key={event.id}><time>{dateTime(event.at)}</time> · {event.actor} · {event.action} · {event.bedLabel === 'Ward' ? 'Ward' : <Link to={bedPath(event.bedLabel)}>{event.bedLabel}</Link>} · {event.detail}</li>)}</ol>
       </section></>}
     </>}
   </section>

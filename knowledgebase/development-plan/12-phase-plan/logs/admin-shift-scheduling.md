@@ -25,7 +25,7 @@ After Phase 8 and Phase 9, the owner reported **No shifts** in Admin and asked f
 
 ## Remaining
 
-- Owner must apply migration 010 and report the verifier result and one Admin shift creation/assignment observation. SQL validation cannot be claimed until then.
+- Migration and verifier outcomes are recorded in the follow-up sections below. Admin shift review and assignment confirmation still need an owner UI observation.
 
 ## Owner observation and follow-up — 2026-12-11
 
@@ -34,3 +34,23 @@ After Phase 8 and Phase 9, the owner reported **No shifts** in Admin and asked f
 - **Test-first check:** The new error-display unit test failed because `shiftCreationError` did not exist, then passed after implementation. The live RPC and rendered Admin view remain unverified because this workspace has no Supabase admin connection and the owner asked us not to automate their browser.
 - **Owner step:** Apply migration 010 if it has not been applied, then run `supabase/verify_shift_scheduling.sql` in the SQL Editor. Expect the ward row to show four active Nurses and zero current/planned shifts before creation. Reload `/admin`, select the intended Nurses, and create a shift. If it still fails, share the exact new error text. Creating a shift establishes membership; it does not seed beds, admissions, or tasks.
 - **Follow-up repository checks:** Frontend `npm.cmd run test:unit` passed **33 tests** and `npm.cmd run build` passed. Backend `uv --cache-dir ..\.uv-cache run python -m unittest discover` passed **4 tests** and `uv --cache-dir ..\.uv-cache run python -m compileall -q main.py workload.py test_workload.py` passed. `git diff --check` passed (line-ending warnings only).
+
+## Missing shift RPC observed — 2026-12-11
+
+- **Owner observed:** The improved Admin form now says “Shift scheduling is not installed. Apply migration 010 in Supabase, then try again.” Seven Nurses (Nurse One through Nurse Seven) are available in the participant list, and Nurse Five was selected. This confirms that the frontend can see seven active ward Nurses; it does not by itself verify the task, bed, or Doctor seed counts.
+- **Interpretation:** The browser received the missing-RPC response (`PGRST202`). Migration 010 is the likely missing setup step, though a stale PostgREST schema cache can produce the same response. The live database has not been inspected from this workspace.
+- **Owner step:** In the same Supabase project, run `supabase/verify_shift_scheduling.sql`. If it reports the function missing, run `supabase/migrations/202612110010_shift_scheduling.sql` once, then rerun the verifier. If the verifier passes while the app still reports `PGRST202`, run `notify pgrst, 'reload schema';` in SQL Editor and refresh `/admin`. Expect shift creation to succeed for an available window and the selected Nurses to appear in its membership. Share the SQL error or the new form error if the result differs.
+
+## Direct table grants found by verifier — 2026-12-11
+
+- **Owner observed:** Migration 010 succeeded, but `verify_shift_scheduling.sql` raised `Direct shift table writes must remain denied`. The owner also ran `NOTIFY pgrst, 'reload schema';`. No post-migration shift creation result was reported yet.
+- **Cause:** Supabase's default table privileges can grant direct writes to `authenticated` and `anon`. RLS still restricts ordinary row writes, but the verifier intentionally requires the shift tables to be read-only at the grant layer. The verifier was checking a real privilege state, not whether migration 010 created its functions.
+- **Fix:** Added `supabase/migrations/202612110011_shift_read_only_grants.sql`. It revokes all direct table privileges on `shifts` and `shift_staff` from `PUBLIC`, `anon`, and `authenticated`, then grants `SELECT` back to `authenticated`. The security-definer scheduling and shift-membership RPCs remain the write path. Expanded the verifier to check read grants and deny all direct non-read privileges for both client roles.
+- **Owner steps:** Run migration 011 once in the same Supabase SQL Editor, then rerun `supabase/verify_shift_scheduling.sql`. Expect one ward row with seven active Nurses and its current/planned shift count. Refresh `/admin` and try the shift again. If the fresh seed already made an active shift, use that shift or select a non-overlapping time. Share any new error text.
+- **Verification limit:** This is a database grant/setup correction, so no feature unit test was added. SQL execution and the signed-in UI result require owner verification; no Supabase admin connection is available here.
+- **Repository checks after fix:** Frontend `npm.cmd run test:unit` passed **33 tests**; `npm.cmd run build` passed. Backend `uv --cache-dir ..\.uv-cache run python -m unittest discover` passed **4 tests**; `uv --cache-dir ..\.uv-cache run python -m compileall -q main.py workload.py test_workload.py` passed. `git diff --check` passed. Live results were pending at the time of this check; see the next owner report.
+
+## Shift grant verifier succeeded — 2026-12-11
+
+- **Owner observed:** `verify_shift_scheduling.sql` completed and returned General Medicine Ward with **7 active Nurses with ward access** and **1 current or planned shift**. This is live evidence that the scheduling RPC and expected grants passed the verifier after the owner's SQL steps. The screenshot does not distinguish a seeded shift from a newly created shift, or establish bed and task assignments.
+- **Next owner check:** Refresh `/admin` and use the existing shift shown in the review. Expect its time window and participating Nurse count. If the fresh roster seed was applied, run `supabase/verify_fresh_roster.sql` to check the ten accounts and their work rows. Review a workload proposal before confirming; do not create another overlapping shift. Report the exact error or a focused screenshot if the review still says no shift or cannot load assignments.

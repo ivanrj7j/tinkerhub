@@ -105,6 +105,14 @@ h1 { max-width: 620px; margin-bottom: 12px; font-size: clamp(32px, 5vw, 48px); l
 .cover-heading h2 { margin: 0; font-size: 20px; }
 .live-status { padding: 6px 10px; border-radius: 999px; background: #e4f4ea; color: #116049; font-size: 12px; font-weight: 700; }
 .live-status-waiting { background: #fff2dd; color: #805311; }
+.mobile-live-label { display: none; }
+.demo-clock-label { display: inline-block; margin: 12px 0 0; padding: 8px 11px; border-radius: 8px; background: #fff2dd; color: #805311; font-size: 13px; font-weight: 700; }
+.strong-alerts { margin-top: 20px; padding: 16px 18px; border: 1px solid #dca4a0; border-left: 5px solid #c73532; border-radius: 13px; background: #fff7f5; }
+.strong-alerts h2 { margin: 0 0 10px; font-size: 18px; }
+.strong-alerts h2 span { margin-left: 6px; font-size: 13px; color: #8a3430; }
+.strong-alert { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 0; border-top: 1px solid #ead0ce; }
+.strong-alert div { display: flex; gap: 6px; }
+.strong-alert button { min-height: 38px; padding: 7px 10px; border: 1px solid #a9433e; border-radius: 8px; background: white; color: #8a3430; font-weight: 700; cursor: pointer; }
 .cover-list { display: grid; gap: 9px; }
 .cover-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 10px; background: white; }
 .cover-emergency { border-left-color: #c73532; background: #fff7f5; }
@@ -171,6 +179,21 @@ h1 { max-width: 620px; margin-bottom: 12px; font-size: clamp(32px, 5vw, 48px); l
 .assignment-row span { color: var(--muted); font-size: 13px; }
 .assignment-row label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .assignment-row select { width: 100%; min-height: 36px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); }
+.admin-controls { margin-top: 32px; padding-top: 24px; border-top: 2px solid var(--line); }
+.admin-controls > p:not(.eyebrow) { color: var(--muted); }
+.admin-control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.admin-control-grid .assignment-card { display: grid; align-content: start; gap: 10px; margin: 0; }
+.admin-control-grid .assignment-card h3 { margin: 0; }
+.admin-control-grid .assignment-card p { display: block; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.admin-control-grid label { display: grid; gap: 5px; color: var(--muted); font-size: 13px; }
+.admin-control-grid input:not([type="checkbox"]), .admin-control-grid select { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); font: inherit; }
+.admin-control-grid .admin-check { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.admin-control-grid .admin-check input { width: 18px; height: 18px; }
+.admin-control-grid button { min-height: 42px; padding: 8px 12px; border: 1px solid var(--green); border-radius: 8px; background: white; color: var(--green); font-weight: 700; cursor: pointer; }
+.admin-control-grid button:disabled { opacity: .5; cursor: not-allowed; }
+.admin-clock-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.admin-reset { border-color: #dca4a0; }
+.admin-reset button { border-color: #a9433e; color: #8a3430; }
 .staff-page { padding: 48px 0; }
 .staff-page > .intro { margin-bottom: 26px; }
 .staff-list { display: grid; gap: 10px; }
@@ -231,6 +254,8 @@ h1 { max-width: 620px; margin-bottom: 12px; font-size: clamp(32px, 5vw, 48px); l
 .medication-create label, .shift-fields label { display: grid; gap: 5px; color: var(--muted); font-size: 13px; }
 .medication-create select, .shift-fields input, .shift-fields select, .handover-toolbar select { min-height: 40px; max-width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); font: inherit; }
 .medication-events { padding-left: 20px; line-height: 1.7; }
+.medication-connection { margin: 16px 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+.medication-connection button { min-height: 38px; margin-left: 4px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--green); cursor: pointer; }
 .shift-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
 .shift-scheduler fieldset { margin: 14px 0; border: 1px solid var(--line); border-radius: 10px; }
 .shift-scheduler legend { padding: 0 6px; font-weight: 700; }
@@ -258,3 +283,43 @@ h1 { max-width: 620px; margin-bottom: 12px; font-size: clamp(32px, 5vw, 48px); l
   .handover-row { grid-template-columns: 50px 1fr; }
 }
 @media (max-width: 480px) { .shift-fields, .handover-counts { grid-template-columns: 1fr; } }
+
+@media (max-width: 700px) {
+  .admin-control-grid { grid-template-columns: 1fr; }
+  .strong-alert button { min-height: 44px; }
+  .ward-workspace-my .strong-alerts { order: 1; }
+  .ward-workspace-my { display: flex; flex-direction: column; }
+  .ward-workspace-my .ward-welcome { order: 0; padding: 24px 0 10px; }
+  .ward-workspace-my .ward-welcome h1 { font-size: 34px; }
+  .ward-workspace-my .ward-welcome .intro { font-size: 14px; }
+  .mobile-live-label { display: inline-block; margin: 12px 0 0; padding: 7px 10px; border-radius: 8px; background: #e4f4ea; color: #116049; font-size: 13px; font-weight: 700; }
+  .ward-workspace-my .ward-section { order: 1; margin-top: 12px; }
+  .ward-workspace-my .action-message { order: 2; }
+  .ward-workspace-my .cover-section { order: 3; }
+  .ward-workspace-my .quick-grid { order: 4; margin-top: 16px; }
+  .ward-workspace-my .panel-backdrop { order: 5; }
+  .ward-workspace-my .workload-row { display: none; }
+  .ward-workspace-my .ward-toolbar { gap: 8px; }
+  .ward-workspace-my .toolbar-actions { justify-content: space-between; }
+  .ward-workspace-my .segmented { flex: 1; }
+  .ward-workspace-my .segmented button { flex: 1; min-height: 44px; }
+  .ward-workspace-my .refresh-button { min-width: 44px; min-height: 44px; }
+  .my-task-row { gap: 10px; padding: 12px; }
+  .my-task-open { width: 100%; min-height: 54px; grid-template-columns: 48px minmax(0, 1fr); gap: 3px 8px; }
+  .my-task-open strong { grid-row: span 3; align-self: start; padding-top: 2px; }
+  .my-task-open span { overflow-wrap: anywhere; }
+  .my-task-open span:first-of-type { color: var(--ink); font-size: 15px; font-weight: 700; }
+  .my-task-open span:last-of-type { font-size: 12px; }
+  .my-task-row .task-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .my-task-row .task-actions > button, .my-task-row .task-actions > select { width: 100%; min-height: 48px; font-size: 14px; }
+  .my-task-row .task-actions > select { grid-column: 1 / -1; }
+  .my-task-row .cover-form { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .my-task-row .cover-form label { font-size: 13px; }
+  .my-task-row .cover-form select, .my-task-row .cover-form button { min-height: 48px; font-size: 14px; }
+  .cover-card-actions button { min-height: 44px; min-width: 72px; font-size: 14px; }
+  .cover-card-actions span { width: 100%; }
+  .bed-panel { width: 100%; padding: 18px 16px 32px; }
+  .panel-head button { min-width: 44px; min-height: 44px; }
+  .bed-panel .task-actions button, .bed-panel .task-actions select, .patient-boundary button { min-height: 44px; font-size: 14px; }
+  .primary-nav .nav-link { min-height: 44px; display: inline-flex; align-items: center; }
+}

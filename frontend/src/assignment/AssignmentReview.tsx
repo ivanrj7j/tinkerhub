@@ -8,6 +8,7 @@ import { loadAssignment } from './loadAssignment'
 import type { AssignmentContext } from './loadAssignment'
 import { shiftWindowLabel } from '../staff/onboarding'
 import ShiftScheduler from './ShiftScheduler'
+import AdminControls from '../admin/AdminControls'
 
 export default function AssignmentReview({ identity }: { identity: Identity }) {
   const location = useLocation()
@@ -113,5 +114,6 @@ export default function AssignmentReview({ identity }: { identity: Identity }) {
         <div className="assignment-footer"><p>Changes take effect only after confirmation.</p><button type="button" disabled={busy} onClick={() => void confirm()}>Confirm shift assignments</button></div>
       </>}
     </>}
+    <AdminControls identity={identity} />
   </section>
 }

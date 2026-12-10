@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { summarizeHandover } from './handover.ts'
+import { ruleEventTableUnavailable, summarizeHandover } from './handover.ts'
+
+test('handover remains available while the optional rule-event migration is pending', () => {
+  assert.equal(ruleEventTableUnavailable('42P01'), true)
+  assert.equal(ruleEventTableUnavailable('PGRST205'), true)
+  assert.equal(ruleEventTableUnavailable('42501'), false)
+})
 
 test('handover counts unresolved work and descriptive nurse loads for one shift', () => {
   const now = Date.parse('2026-12-11T10:00:00Z')

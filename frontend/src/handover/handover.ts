@@ -8,6 +8,10 @@ export type NurseSummary = {
   estimatedMinutes: number; coverRequested: number; coverAccepted: number
 }
 
+export function ruleEventTableUnavailable(code: string): boolean {
+  return code === '42P01' || code === 'PGRST205'
+}
+
 export function summarizeHandover(tasks: HandoverTask[], medication: Array<{ status: string }>, covers: HandoverCover[], now: number,
   participants: Array<{ id: string; name: string }> = []) {
   const open = tasks.filter((task) => task.status === 'PENDING' || task.status === 'DELAYED')

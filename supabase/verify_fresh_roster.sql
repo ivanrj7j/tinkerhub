@@ -1,4 +1,5 @@
--- Read-only checks after seed_fresh_roster.sql.
+-- Read-only check for the untouched fresh seed or immediately after the in-app reset.
+-- Staff actions and Admin assignment confirmation intentionally change this exact split.
 do $$
 begin
   if (select count(*) from public.hospitals) <> 1
@@ -13,16 +14,18 @@ begin
     or (select count(*) from public.staff_profiles where role = 'NURSE') <> 7
   then raise exception 'Fresh roster counts do not match the plan'; end if;
   if exists (
-    select nurse_id from public.shift_bed_assignments
-    group by nurse_id having count(*) <> 3
-  ) or exists (
-    select current_owner_id from public.tasks
-    group by current_owner_id having count(*) <> 6
-  ) then raise exception 'Nurse jobs are not distributed 3 beds and 6 tasks each'; end if;
+    select 1 from public.staff_profiles sp
+    left join public.shift_bed_assignments sba on sba.nurse_id = sp.id and sba.ended_at is null
+    left join public.tasks t on t.current_owner_id = sp.id and t.status = 'PENDING'
+    where sp.role = 'NURSE'
+    group by sp.id
+    having count(distinct sba.id) <> 3 or count(distinct t.id) <> 6
+  ) then raise exception 'Active Nurse jobs differ from the untouched fresh seed (3 beds and 6 pending tasks each). Run diagnose_fresh_roster.sql to see the distribution'; end if;
   if exists (
     select 1 from public.tasks t
     join public.shift_bed_assignments sba on sba.admission_id = t.admission_id and sba.shift_id = t.shift_id
-    where t.current_owner_id <> sba.nurse_id
+      and sba.ended_at is null
+    where t.status = 'PENDING' and t.current_owner_id is distinct from sba.nurse_id
   ) then raise exception 'Task owner differs from shift bed assignment'; end if;
   if exists (select 1 from public.patients where mrn not like 'TEST-P%')
     or exists (select 1 from public.tasks where title ilike '%demo%')

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Identity } from '../auth/useIdentity'
 import { supabase } from '../lib/supabase'
-import { medicationStage, pendingDoctorRequests } from './medication'
+import { medicationStage, medicationWriteAllowed, pendingDoctorRequests } from './medication'
+import type { MedicationConnection } from './medication'
 import { loadMedication } from './loadMedication'
 import type { MedicationRequest, MedicationSnapshot } from './loadMedication'
 
@@ -44,45 +45,54 @@ export default function MedicationWorkspace({ identity, admissionId }: { identit
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [live, setLive] = useState<MedicationConnection>('CONNECTING')
 
   useEffect(() => {
     if (!wardId) return
     let active = true
     void loadMedication(wardId, identity.profile.hospital_id)
-      .then((data) => { if (active) setSnapshot(data) })
-      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Requests could not be loaded') })
+      .then((data) => { if (active) { setSnapshot(data); setError(null) } })
+      .catch((cause) => { if (active) { setSnapshot(null); setError(cause instanceof Error ? cause.message : 'Requests could not be loaded') } })
     return () => { active = false }
   }, [wardId, identity.profile.hospital_id, reload])
 
   useEffect(() => {
     if (!wardId || !supabase) return
     const client = supabase
+    setLive('CONNECTING')
     const channel = client.channel(`medication:${wardId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'medication_requests', filter: `ward_id=eq.${wardId}` }, () => setReload((n) => n + 1))
-      .subscribe()
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') { setLive('LIVE'); setReload((n) => n + 1) }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setLive('RECONNECTING')
+      })
     return () => { void client.removeChannel(channel) }
   }, [wardId])
 
   const submit = async () => {
-    if (!supabase || !admissionId || !catalogId || busy) return
+    if (!supabase || !admissionId || !catalogId || !medicationWriteAllowed(live, busy)) return
     setBusy(true); setError(null); setMessage(null)
-    const result = await supabase.rpc('request_medication_communication', { p_admission_id: admissionId, p_catalog_id: catalogId })
-    if (result.error) setError(result.error.message)
-    else { setMessage('Fictional communication request sent to the Doctor queue.'); setReload((n) => n + 1) }
-    setBusy(false)
+    try {
+      const result = await supabase.rpc('request_medication_communication', { p_admission_id: admissionId, p_catalog_id: catalogId })
+      if (result.error) throw result.error
+      setMessage('Fictional communication request sent to the Doctor queue.'); setReload((n) => n + 1)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Request could not be saved. Refresh and try again.') }
+    finally { setBusy(false) }
   }
   const act = async (id: string, kind: 'REPLY' | 'OUTCOME', value: string) => {
-    if (!supabase || busy) return
+    if (!supabase || !medicationWriteAllowed(live, busy)) return
     if (!window.confirm(kind === 'REPLY'
       ? `Record the fictional Doctor response "${replyLabels[value]}"? This does not record administration.`
       : `Record the Nurse report "${outcomeLabels[value]}"?`)) return
     setBusy(true); setError(null); setMessage(null)
-    const result = kind === 'REPLY'
-      ? await supabase.rpc('respond_medication_communication', { p_request_id: id, p_reply: value })
-      : await supabase.rpc('report_medication_outcome', { p_request_id: id, p_outcome: value })
-    if (result.error) setError(result.error.message)
-    else { setMessage(kind === 'REPLY' ? 'Doctor response recorded. Nurse outcome is separate.' : 'Nurse report recorded.'); setReload((n) => n + 1) }
-    setBusy(false)
+    try {
+      const result = kind === 'REPLY'
+        ? await supabase.rpc('respond_medication_communication', { p_request_id: id, p_reply: value })
+        : await supabase.rpc('report_medication_outcome', { p_request_id: id, p_outcome: value })
+      if (result.error) throw result.error
+      setMessage(kind === 'REPLY' ? 'Doctor response recorded. Nurse outcome is separate.' : 'Nurse report recorded.'); setReload((n) => n + 1)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Response could not be saved. Refresh and try again.') }
+    finally { setBusy(false) }
   }
 
   const requests = snapshot?.requests.filter((request) => !admissionId || request.admissionId === admissionId) ?? []
@@ -93,18 +103,20 @@ export default function MedicationWorkspace({ identity, admissionId }: { identit
     {admissionId && <><h3>Medication communication</h3><p className="view-description">Fictional workflow. A Doctor response and a Nurse-reported outcome are separate records.</p></>}
     {error && <p className="assignment-error" role="alert">{error}</p>}
     {!wardId && <p role="alert">No ward access is configured for this account.</p>}
+    {wardId && <p className="medication-connection" role="status">Connection: {live === 'LIVE' ? 'Live' : live === 'CONNECTING' ? 'Connecting' : 'Reconnecting'}
+      {live !== 'LIVE' && <> · Changes are paused until live updates return. <button type="button" onClick={() => setReload((n) => n + 1)}>Refresh</button></>}</p>}
     {message && <p className="action-message" role="status">{message}</p>}
     {identity.profile.role === 'NURSE' && admissionId && <div className="medication-create">
       <label>Catalog item <select value={catalogId} onChange={(event) => setCatalogId(event.target.value)}>
         <option value="">Choose a fictional item</option>
         {snapshot?.items.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.displayDose}</option>)}
-      </select></label><button type="button" disabled={!catalogId || busy} onClick={() => void submit()}>Send request</button>
+      </select></label><button type="button" disabled={!catalogId || !medicationWriteAllowed(live, busy)} onClick={() => void submit()}>Send request</button>
     </div>}
     {!snapshot && !error && <p>Loading requests…</p>}
-    {snapshot && <><div className="medication-list">{shown.map((request) => <RequestCard key={request.id} request={request} role={identity.profile.role} busy={busy} act={(...args) => void act(...args)} />)}</div>
+    {snapshot && <><div className="medication-list">{shown.map((request) => <RequestCard key={request.id} request={request} role={identity.profile.role} busy={!medicationWriteAllowed(live, busy)} act={(...args) => void act(...args)} />)}</div>
       {shown.length === 0 && <p className="board-message">{identity.profile.role === 'DOCTOR' ? 'No pending Doctor requests.' : 'No requests for this bed.'}</p>}
       {identity.profile.role === 'DOCTOR' && snapshot.requests.length > shown.length && <details><summary>Responded and reported history · {snapshot.requests.length - shown.length}</summary>
-        <div className="medication-list">{snapshot.requests.filter((request) => request.status !== 'PENDING').map((request) => <RequestCard key={request.id} request={request} role={identity.profile.role} busy={busy} act={(...args) => void act(...args)} />)}</div>
+        <div className="medication-list">{snapshot.requests.filter((request) => request.status !== 'PENDING').map((request) => <RequestCard key={request.id} request={request} role={identity.profile.role} busy={!medicationWriteAllowed(live, busy)} act={(...args) => void act(...args)} />)}</div>
       </details>}</>}
   </section>
 }

@@ -33,6 +33,11 @@ This plan sequences the approved React + FastAPI + Supabase work into twelve rev
 - [Phase 08 — Doctor communication](logs/phase-08.md)
 - [Phase 09 — Handover and activity](logs/phase-09.md)
 - [Admin shift scheduling follow-up](logs/admin-shift-scheduling.md)
+- [Phase 10 — Mobile quick actions](logs/phase-10.md)
+- [Phase 11 — Admin controls, alerts, and demo utilities](logs/phase-11.md)
+- [Phase 12 — Integration and presentation](logs/phase-12.md)
+
+The [current demo runbook](demo-runbook.md) gives the signed-in main and fallback paths.
 
 ## How to use the phases
 

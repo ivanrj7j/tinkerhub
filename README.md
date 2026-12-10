@@ -1,6 +1,8 @@
 # Ward Coordination
 
-Hackathon prototype for a shared ward board, nurse task coordination, workload suggestions, cover requests, Doctor communication, and shift handover. The 12-phase delivery plan is in [the knowledgebase](knowledgebase/development-plan/12-phase-plan/README.md). The app includes Phases 8 and 9 plus Admin shift scheduling; their new SQL migrations still need to be applied in the fictional Supabase project.
+Hackathon prototype for a shared ward board, nurse task coordination, workload suggestions, cover requests, Doctor communication, and shift handover. The 12-phase delivery plan is in [the knowledgebase](knowledgebase/development-plan/12-phase-plan/README.md). The repository now includes mobile quick actions and Admin template, alert, demo-clock, and fictional reset controls; the new Phase 11 SQL migrations still need to be applied and verified in the fictional Supabase project.
+
+The [demo runbook](knowledgebase/development-plan/12-phase-plan/demo-runbook.md) describes the signed-in presentation path and fallback. The workload result is an advisory estimate for staff review; this prototype has not been piloted for clinical use.
 
 ## Requirements
 
