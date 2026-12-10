@@ -34,14 +34,17 @@ erDiagram
 
 Patient identity is in `patients`. Each stay is in `admissions`; its bed moves are time-bounded `bed_assignments`. A bed has no patient column, so a later admission can use it without inheriting the prior admission's tasks. Two partial unique indexes prevent simultaneous active placements for one bed or one admission. Template occurrences are unique per admission, template, and scheduled time. Events remain separate from mutable task and medication request state.
 
-## Access baseline and Phase 03 review
+## Access baseline and Phase 03 read policies
 
-Every public table has RLS enabled and no client policies. This intentionally denies anon/authenticated client access until Phase 03 adds reviewed policies. The following work remains:
+Every public table has RLS enabled. Phase 03 adds `migrations/202612100002_auth_read_policies.sql`: signed-in active staff can read their hospital and authorized wards, with patient identity scoped through authorized admissions. Anon reads and all client writes remain denied. The demo role switcher reads no protected database records.
 
-- Define hospital admin and ward staff read/write policies using the authenticated profile and `ward_access` scope. Protect patient identity and authorized detail views separately from the shared board.
-- Define invited-user profile creation and role changes through a trusted admin path. The demo switcher must never bypass RLS.
+After inviting an account in Authentication > Users, use `provision_invited_staff.sql` in SQL Editor to give it one hospital role and ward access. Edit the placeholder email and desired role only in the SQL Editor; do not commit personal email edits. The script preserves an existing role rather than silently changing it.
+
+The following work remains in later feature phases:
+
+- Build a trusted in-app admin invitation and profile-management path; SQL Editor provisioning is the controlled hackathon setup path.
 - Limit task, cover, medication, shift, and demo-setting mutations by role and ward. Enforce actor attribution and append-only event writes through trusted transitions.
 - Review role checks for nurse assignment, doctor reply, and patient/admission edits. The schema enforces relationships and uniqueness but does not yet validate every workflow transition or overlapping time range.
-- Decide access to the hospital metadata and shared display without exposing patient identifiers.
+- Replace the public Ward placeholder with a deliberately sanitized shared-board data source. No anon policy exposes patient records.
 
 Apply migrations and seeds with project admin access through the Supabase CLI or SQL editor. Do not place database passwords or service-role keys in tracked files or frontend environment variables.

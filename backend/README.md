@@ -20,3 +20,12 @@ Open `http://localhost:8000/health` for the liveness endpoint and `http://localh
 - Use `uv add <package>` to add Python dependencies and update the lockfile.
 - Do not put Supabase service-role credentials in the frontend or commit secrets.
 - CORS currently allows the Vite development origin; adjust it for deployment.
+
+## Verification
+
+```powershell
+uv run python -m unittest discover
+uv run python -m compileall -q main.py workload.py
+```
+
+The backend currently has no unit tests, so discovery reports zero tests. The compilation command is its current build-equivalent check because this service is configured with `package = false` and has no distribution build.

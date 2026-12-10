@@ -47,6 +47,18 @@ h1 { max-width: 620px; margin-bottom: 12px; font-size: clamp(32px, 5vw, 48px); l
 .page-placeholder { padding: 56px 0; }
 .page-placeholder .board-placeholder { min-height: 180px; }
 .page-placeholder .board-placeholder p { margin: 0; color: var(--muted); }
+.session-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 13px; }
+.session-actions select, .session-actions button { border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; background: white; color: var(--ink); cursor: pointer; }
+.entry-page { max-width: 640px; padding: 56px 0; }
+.entry-card { display: grid; gap: 12px; max-width: 440px; margin-top: 28px; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+.entry-card label { font-size: 14px; font-weight: 700; }
+.entry-card input { min-height: 44px; padding: 10px 12px; border: 1px solid #b9cbc2; border-radius: 9px; font: inherit; }
+.entry-card button, .demo-choices button { min-height: 44px; padding: 10px 16px; border: 0; border-radius: 9px; color: white; background: var(--green); font: inherit; font-weight: 700; cursor: pointer; }
+.entry-card button:disabled { opacity: .5; cursor: not-allowed; }
+.entry-card p { margin: 0; color: var(--muted); line-height: 1.5; }
+.entry-note { margin-top: 18px; color: var(--muted); }
+.entry-note a { color: var(--green); }
+.demo-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 440px; margin-top: 28px; }
 
 @media (max-width: 700px) {
   .app-shell, .app-shell-wide { width: min(100% - 32px, 560px); }
@@ -61,4 +73,6 @@ h1 { max-width: 620px; margin-bottom: 12px; font-size: clamp(32px, 5vw, 48px); l
   .board-placeholder { align-items: flex-start; margin-top: 14px; padding: 20px; }
   .placeholder-icon { width: 42px; height: 42px; }
   .page-placeholder { padding: 40px 0; }
+  .entry-page { padding: 40px 0; }
+  .session-actions { font-size: 12px; }
 }
