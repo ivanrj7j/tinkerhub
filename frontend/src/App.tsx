@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Activity, BedDouble, ClipboardList, Radio, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { canVisitRoute, landingPathForRole } from './auth/access'
 import type { AccessContext } from './auth/access'
 import { useIdentity } from './auth/useIdentity'
 import { supabase } from './lib/supabase'
+import WardBoard from './ward/WardBoard'
 
 const demoPeople = [
   { id: 'admin', name: 'Admin', role: 'ADMIN' },
@@ -14,44 +15,6 @@ const demoPeople = [
   { id: 'nurse-b', name: 'Nurse B', role: 'NURSE' },
 ] as const
 type DemoId = typeof demoPeople[number]['id']
-
-const quickInfo = [
-  { label: 'Due soon', value: '—', icon: ClipboardList },
-  { label: 'Overdue', value: '—', icon: Activity },
-  { label: 'Cover requests', value: '—', icon: Radio },
-  { label: 'Ward beds', value: '—', icon: BedDouble },
-]
-
-function WardPage() {
-  return (
-    <>
-      <section className="welcome">
-        <p className="eyebrow">WARD WORKSPACE</p>
-        <h1>Shared awareness for a busy shift.</h1>
-        <p className="intro">The ward board, nurse tasks, and shift handover will take shape here.</p>
-      </section>
-
-      <section className="quick-grid" aria-label="Ward quick information">
-        {quickInfo.map(({ label, value, icon: Icon }) => (
-          <article className="quick-card" key={label}>
-            <div className="quick-card-icon"><Icon size={18} aria-hidden="true" /></div>
-            <p>{label}</p>
-            <strong>{value}</strong>
-          </article>
-        ))}
-      </section>
-
-      <section className="board-placeholder" aria-labelledby="ward-placeholder-title">
-        <div>
-          <p className="eyebrow">CENTRAL WARD BOARD</p>
-          <h2 id="ward-placeholder-title">Ward view is ready to build</h2>
-          <p>Seeded beds and tasks will appear here. Patient identifiers will stay out of this shared view.</p>
-        </div>
-        <span className="placeholder-icon"><BedDouble size={24} aria-hidden="true" /></span>
-      </section>
-    </>
-  )
-}
 
 function PlaceholderPage({ title, description }: { title: string; description: string }) {
   return (
@@ -123,6 +86,7 @@ export default function App() {
     const saved = localStorage.getItem('ward-demo-persona')
     return demoPeople.find((person) => person.id === saved)?.id ?? null
   })
+  const [selectedNurse, setSelectedNurse] = useState<string | null>(null)
   const demoPerson = demoPeople.find((person) => person.id === demoId)
   const access: AccessContext = demoPerson
     ? { kind: 'demo', role: demoPerson.role }
@@ -138,20 +102,22 @@ export default function App() {
     }
   }, [identity, loading, location.pathname, navigate])
 
-  const chooseDemo = async (id: DemoId) => {
+  const chooseDemo = (id: DemoId) => {
     const person = demoPeople.find((entry) => entry.id === id)!
-    if (identity) await supabase?.auth.signOut()
+    setSelectedNurse(null)
     localStorage.setItem('ward-demo-persona', id)
     setDemoId(id)
     navigate(landingPathForRole(person.role))
   }
   const exitDemo = () => {
+    setSelectedNurse(null)
     localStorage.removeItem('ward-demo-persona')
     setDemoId(null)
     navigate(identity ? landingPathForRole(identity.profile.role) : '/ward')
   }
   const signOut = async () => {
     await supabase?.auth.signOut()
+    setSelectedNurse(null)
     navigate('/signin')
   }
   const protectedPage = (path: string, page: React.ReactNode) =>
@@ -184,8 +150,8 @@ export default function App() {
 
       <Routes>
         <Route path="/" element={<Navigate to={access.kind === 'guest' ? '/ward' : landingPathForRole(access.role)} replace />} />
-        <Route path="/ward" element={<WardPage />} />
-        <Route path="/tasks" element={protectedPage('/tasks', <PlaceholderPage title="My Tasks" description="Your assigned work and quick actions will appear here." />)} />
+        <Route path="/ward" element={<WardBoard identity={access.kind === 'signed-in' ? identity : null} demoNurseId={demoPerson?.role === 'NURSE' ? `demo-${demoPerson.id}` : null} scope="WARD" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} />} />
+        <Route path="/tasks" element={protectedPage('/tasks', <WardBoard identity={access.kind === 'signed-in' ? identity : null} demoNurseId={demoPerson?.role === 'NURSE' ? `demo-${demoPerson.id}` : null} scope="MY" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} />)} />
         <Route path="/handover" element={protectedPage('/handover', <PlaceholderPage title="Handover" description="Shift exceptions and activity history will appear here." />)} />
         <Route path="/doctor" element={protectedPage('/doctor', <PlaceholderPage title="Doctor requests" description="The fictional medication request queue will appear here." />)} />
         <Route path="/admin" element={protectedPage('/admin', <PlaceholderPage title="Admin workspace" description="Staff, shifts, and ward settings will appear here." />)} />

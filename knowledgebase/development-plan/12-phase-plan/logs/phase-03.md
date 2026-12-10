@@ -6,7 +6,7 @@
 - Added test-first role parsing, role landing, and route access rules in `frontend/src/auth/access.ts`. The four focused unit tests in `access.test.ts` were run before implementation and failed because the module did not exist, then passed after implementation.
 - Added a Supabase browser client and session/profile/ward access lookup. Only an active staff profile with a recognized role is accepted.
 - Added invited email magic-link sign-in with `shouldCreateUser: false` and `/auth/callback`, role-specific landing pages and navigation, sign-out, and missing-profile feedback.
-- Added four fictional demo personas (Admin, Doctor, Nurse A, Nurse B) with a visible demo label and role switcher. Demo selection changes local view state and does not create or alter a staff profile. Entering demo from a signed-in view signs out first.
+- Added four fictional demo personas (Admin, Doctor, Nurse A, Nurse B) with a visible demo label and role switcher. Demo selection changes local view state and does not create or alter a staff profile. A later Phase 04 correction preserved the existing staff session while keeping demo board data local, avoiding another email sign-in.
 - Added the Phase 03 read-policy migration. Security-definer scope helpers avoid RLS recursion; active authenticated staff can read only their hospital and permitted wards. Patient identity reads require hospital admin or an admission in an authorized ward. Anon reads and all client writes remain denied.
 - Added `supabase/provision_invited_staff.sql` as a controlled SQL Editor setup script for an invited Auth user, one role, and demo ward access. No personal email is stored in the repository.
 - Updated the root, frontend, and Supabase setup documentation.
@@ -46,6 +46,7 @@
 - The owner reported sending and accepting the invitation.
 - The owner then confirmed the invitation opened the app on **My Tasks**, matching the configured `NURSE` landing route. The exact header text and ward-access indicator were not reported.
 - The owner supplied screenshots for Admin, Doctor, Nurse A, and Nurse B in demo mode. They show **Admin workspace**, **Doctor requests**, and **My Tasks** for each nurse, with the matching route selected in navigation. The captures cut off the far-right header, so they do not visually confirm the **Demo mode** label; that label is present in the app code.
+- During Phase 04 the owner reported limited invitation/email sends on the Supabase free plan. Demo entry was changed to preserve the existing session; the owner was not asked to resend an invitation.
 
 ## Knowledgebase confirmation and remaining work
 

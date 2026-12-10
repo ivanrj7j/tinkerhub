@@ -17,6 +17,7 @@ This repository contains the Ward Coordination prototype: a React + TypeScript f
 
 - Use fictional data only. Do not add real patient, staff, or hospital records or secrets to the repository.
 - Keep direct patient identifiers off the shared ward board; reveal them only in an authorized detail view when the planned workflow requires it.
+- Demo role switching may preserve a staff browser session to avoid repeated sign-in emails. Every demo view must still use fictional local data and must never use that retained session to fetch or mutate protected records under a demo persona.
 - Treat workload assignment as a transparent recommendation for staff review and confirmation, not a clinical staffing decision.
 - Medication communication is a fictional demo workflow. Do not implement prescribing, clinical dose validation, medication safety decisions, or claims that an approval proves a medication is safe.
 - Do not claim that the prototype eliminates missed tasks or is ready for clinical use.
@@ -44,3 +45,4 @@ This repository contains the Ward Coordination prototype: a React + TypeScript f
 - If owner input, a screenshot, sample data, or access to an external admin console is needed to proceed, ask during the phase as soon as the dependency is clear. State why it is needed and continue independent work while waiting.
 - Do not ask the owner to perform actions that can be completed safely in the repository or through already available tools.
 - Before a phase that requires Supabase project setup or dashboard interaction, inspect the repository and available configuration first, then request only the missing project-specific values or owner-only action. Never ask the owner to share service-role secrets in chat or commit them.
+- Treat Supabase invitation and sign-in email sends as limited on the owner's free plan. Reuse the existing invited account and browser session when possible. Do not ask for repeated invitations or sign-in emails merely to repeat a visual check; record the unverified result and use available read-only checks instead.

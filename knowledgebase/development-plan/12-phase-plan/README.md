@@ -22,6 +22,7 @@ This plan sequences the approved React + FastAPI + Supabase work into twelve rev
 - [Phase 01 — Project foundation and app shell](logs/phase-01.md)
 - [Phase 02 — Data model and Supabase foundation](logs/phase-02.md)
 - [Phase 03 — Invited sign-in, roles, and demo entry](logs/phase-03.md)
+- [Phase 04 — Central ward board and navigation](logs/phase-04.md)
 
 ## How to use the phases
 

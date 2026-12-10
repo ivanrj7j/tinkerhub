@@ -6,6 +6,8 @@ After applying both files, run `verify_phase02.sql` in the SQL Editor. It checks
 
 The seed creates one fictional hospital, one General Medicine ward, 41 available beds labeled `B01`–`B41`, and a zero-offset demo clock. Staff Auth identities, patient admissions, tasks, and full presentation data belong to later phases. No real hospital data belongs in this project.
 
+Phase 04 adds `seed_phase04.sql` for 37 fictional admissions, active bed placements, a shift, and scheduled task occurrences. It uses the first active invited Nurse profile in the demo ward as the current task owner. If no Nurse profile exists, tasks are left unassigned. The script is transactional and repeatable, though rerunning it does not reset task due times or statuses. Later phases add task actions and a deliberate reset flow.
+
 ## Entity relationship map
 
 ```mermaid
