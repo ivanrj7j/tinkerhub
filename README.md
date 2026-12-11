@@ -34,6 +34,17 @@ This is a coordination workflow for a fictional ward. It does not replace local 
 
 Workload suggestions are for staff review, not clinical staffing decisions. Doctor communication is an informational fictional workflow; it does not prescribe, validate a dose, or establish medication safety. The prototype does not guarantee that tasks will be completed or never missed.
 
+## Judge access
+
+Sign in at `/signin` with this fictional Nurse account:
+
+```text
+Username: testnurse1@test.com
+Password: password69
+```
+
+This account can try the Nurse task queue, ward board, cover controls, and handover. Admin and Doctor actions in the full demo require their respective role accounts.
+
 ## Three-minute demo path
 
 1. **Admin:** In the dedicated fictional project, use the guarded reset only when ready to discard demo work history. Open `/ward` to show the shared board. A fresh seed has 41 beds, 21 occupied beds, one active shift, and seven Nurses.
@@ -56,7 +67,7 @@ The browser uses the public Supabase anon key. Keep service-role credentials out
 
 ## Try it locally
 
-Use Node.js with npm, Python 3.12 or newer, `uv`, and a dedicated fictional Supabase project. The [Supabase setup guide](supabase/README.md) covers migrations, ten fictional accounts, seed data, and verification. Put the public project URL and anon key in the frontend's ignored `.env` file; keep passwords and service-role credentials out of Git.
+Use Node.js with npm, Python 3.12 or newer, `uv`, and a dedicated fictional Supabase project. The [Supabase setup guide](supabase/README.md) covers migrations, ten fictional accounts, seed data, and verification. Put the public project URL and anon key in the frontend's ignored `.env` file. The judge credential above is for a disposable fictional account; keep service-role credentials and other account passwords out of Git.
 
 ```powershell
 cd frontend

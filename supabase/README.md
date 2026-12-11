@@ -10,7 +10,7 @@ The migrations in `migrations/` are the schema and access history through Phase 
 4. Run `seed_fresh_roster.sql` in the SQL Editor once all ten named Auth identities exist. It accepts either a fully empty public dataset or the Admin bootstrap above, with no bed/work data yet. It creates one fictional hospital and ward, 41 beds, one active 12-hour shift, 21 admissions, three bed assignments and six open tasks for each of seven Nurses, and four pending fictional medication communication requests for the shared Doctor queue.
 5. Run `verify_fresh_roster.sql`. It checks counts and that each Nurse task owner matches bed responsibility. The four requests appear in the Doctor communication queue after migration 009 and the Phase 8 frontend are deployed.
 
-The ten accounts are `testadmin1@test.com`, `testdoctor1@test.com` through `testdoctor2@test.com`, and `testnurse1@test.com` through `testnurse7@test.com`. Passwords are never stored in this repository. Existing browser sessions for deleted Auth users should be signed out and replaced with a new test-account sign-in.
+The ten accounts are `testadmin1@test.com`, `testdoctor1@test.com` through `testdoctor2@test.com`, and `testnurse1@test.com` through `testnurse7@test.com`. The root README documents the disposable Nurse judge account at the owner's request; other account passwords are not stored in this repository. Existing browser sessions for deleted Auth users should be signed out and replaced with a new test-account sign-in.
 
 ## Boundaries
 
