@@ -22,6 +22,8 @@ The migration files remain for schema history. Reset and reseed are one-time own
 
 After Phase 7 migration 008, apply `migrations/202612110009_medication_communication.sql` and run `verify_phase08.sql`. It adds role-checked Nurse request, Doctor reply, and separate Nurse outcome RPCs with append-only events. The existing fictional catalog and four pending requests from the fresh seed can be used to try the flow. The UI does not create prescriptions or judge medication safety.
 
+If the app reports that the medication request function is unavailable (`PGRST202`), run `verify_phase08.sql` in the same project first. Apply migration 009 only if its functions or index are missing. If the verifier passes, run `NOTIFY pgrst, 'reload schema';` in SQL Editor and refresh the app; a stale API schema cache can cause the same response.
+
 Phase 9 handover uses the existing ward, shift, task, cover, and medication tables; no new migration is needed. It derives counts and history from those records.
 
 Then apply `migrations/202612110010_shift_scheduling.sql` and run `verify_shift_scheduling.sql`. The verifier checks the RPC and returns each ward's active Nurse and current/planned shift counts. The Admin-only RPC creates a shift with a chosen start, duration of 30 minutes to 24 hours, and active Nurses with ward access. It refuses overlapping current/planned shifts. A new shift only establishes membership; the Admin must use the existing workload review to confirm bed and task owners. Run the fresh roster seed before creating an additional shift, because the seed expects no work shifts yet.

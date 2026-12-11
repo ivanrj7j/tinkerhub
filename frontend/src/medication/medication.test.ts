@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { medicationStage, medicationWriteAllowed, pendingDoctorRequests } from './medication.ts'
+import { medicationErrorMessage, medicationStage, medicationWriteAllowed, pendingDoctorRequests, pendingItemForBed } from './medication.ts'
 
 test('request, response, and nurse outcome remain distinct stages', () => {
   assert.equal(medicationStage({ status: 'PENDING', doctor_reply: null, nurse_outcome: null }), 'WAITING_FOR_DOCTOR')
@@ -22,4 +22,23 @@ test('communication writes pause until the live connection returns', () => {
   assert.equal(medicationWriteAllowed('RECONNECTING', false), false)
   assert.equal(medicationWriteAllowed('LIVE', true), false)
   assert.equal(medicationWriteAllowed('LIVE', false), true)
+})
+
+test('a bed cannot send the same catalog item while its Doctor request is pending', () => {
+  const requests = [
+    { admissionId: 'bed-1', catalogId: 'item-a', status: 'PENDING' },
+    { admissionId: 'bed-1', catalogId: 'item-b', status: 'RESPONDED' },
+  ]
+  assert.equal(pendingItemForBed(requests, 'bed-1', 'item-a'), true)
+  assert.equal(pendingItemForBed(requests, 'bed-1', 'item-b'), false)
+  assert.equal(pendingItemForBed(requests, 'bed-2', 'item-a'), false)
+})
+
+test('database errors show the actual reason, with clear duplicate feedback', () => {
+  assert.match(medicationErrorMessage({ code: '23505', message: 'duplicate key value violates unique constraint' }), /already waiting for a Doctor/)
+  assert.match(medicationErrorMessage({ code: 'PGRST202', message: 'Function not found in schema cache' }), /verify_phase08[.]sql/)
+  assert.match(medicationErrorMessage({ code: 'PGRST202', message: 'Function not found in schema cache' }), /schema cache/)
+  assert.equal(medicationErrorMessage({ code: '42501', message: 'An active ward Nurse is required' }), 'An active ward Nurse is required')
+  assert.equal(medicationErrorMessage({ message: 'Request was rejected' }), 'Request was rejected')
+  assert.match(medicationErrorMessage(null), /could not be saved/)
 })

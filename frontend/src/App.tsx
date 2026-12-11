@@ -181,6 +181,9 @@ export default function App() {
   const [selectedNurse, setSelectedNurse] = useState<string | null>(null)
   const access: AccessContext = identity ? { kind: 'signed-in', role: identity.profile.role }
       : hasSession ? { kind: 'pending' } : { kind: 'guest' }
+  const identityScopeKey = identity
+    ? `${identity.profile.id}:${identity.profile.role}:${identity.profile.hospital_id}:${[...identity.wardIds].sort().join(',')}`
+    : access.kind
   const isWardScreen = location.pathname === '/ward'
 
   useEffect(() => {
@@ -224,7 +227,7 @@ export default function App() {
         </div>
       </header>
 
-      <Routes>
+      <Routes key={identityScopeKey}>
         <Route path="/" element={<Navigate to={landingPathForAccess(access)} replace />} />
         <Route path="/ward" element={protectedPage('/ward', identity ? <WardBoard identity={identity} scope="WARD" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} /> : null)} />
         <Route path="/tasks" element={protectedPage('/tasks', identity ? <WardBoard identity={identity} scope="MY" selectedNurse={selectedNurse} onSelectNurse={setSelectedNurse} /> : null)} />

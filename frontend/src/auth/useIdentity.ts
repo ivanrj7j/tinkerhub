@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { parseStaffProfile } from './access'
 import type { StaffProfile } from './access'
+import { authEventAction, stableIdentity } from './sessionEvents'
 
 export type Identity = { profile: StaffProfile; wardIds: string[] }
 
@@ -10,6 +11,7 @@ export function useIdentity() {
   const [hasSession, setHasSession] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const currentUserId = useRef<string | null>(null)
 
   useEffect(() => {
     const client = supabase
@@ -29,12 +31,14 @@ export function useIdentity() {
         setHasSession(true)
         setError(sessionError.message)
         setIdentity(null)
+        currentUserId.current = null
         setLoading(false)
         return
       }
       if (!sessionData.session) {
         setHasSession(false)
         setIdentity(null)
+        currentUserId.current = null
         setError(null)
         setLoading(false)
         return
@@ -46,6 +50,7 @@ export function useIdentity() {
       if (!isCurrent()) return
       if (userError || !userData.user) {
         setIdentity(null)
+        currentUserId.current = null
         setError(userError?.message ?? 'Your staff session could not be verified. Please sign out and try again.')
         setLoading(false)
         return
@@ -60,6 +65,7 @@ export function useIdentity() {
       const profile = parseStaffProfile(rawProfile)
       if (profileError || !profile) {
         setIdentity(null)
+        currentUserId.current = null
         setError(profileError?.message ?? 'This account has no active staff profile. Ask a ward admin to grant access.')
         setLoading(false)
         return
@@ -72,25 +78,35 @@ export function useIdentity() {
       if (!isCurrent()) return
       if (accessError) {
         setIdentity(null)
+        currentUserId.current = null
         setError(accessError.message)
       } else {
-        setIdentity({ profile, wardIds: (accessRows ?? []).map((row) => row.ward_id) })
+        currentUserId.current = userId
+        const next = { profile, wardIds: (accessRows ?? []).map((row) => row.ward_id) }
+        setIdentity((previous) => stableIdentity(previous, next))
         setError(null)
       }
       setLoading(false)
     }
 
     void refresh()
-    const { data: subscription } = client.auth.onAuthStateChange((event) => {
+    const { data: subscription } = client.auth.onAuthStateChange((event, session) => {
+      const action = authEventAction(event, currentUserId.current, session?.user?.id ?? null)
+      if (action === 'IGNORE' || action === 'KEEP') return
       generation += 1
-      setIdentity(null)
-      if (event === 'SIGNED_OUT') {
+      if (action === 'CLEAR') {
+        currentUserId.current = null
+        setIdentity(null)
         setHasSession(false)
         setError(null)
         setLoading(false)
         return
       }
-      setLoading(true)
+      if (action === 'BLOCK_AND_REFRESH') {
+        currentUserId.current = null
+        setIdentity(null)
+        setLoading(true)
+      }
       // Run Auth and profile queries after Supabase's synchronous callback completes.
       setTimeout(() => { if (mounted) void refresh() }, 0)
     })

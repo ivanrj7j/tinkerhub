@@ -1,0 +1,259 @@
+\documentclass[10pt]{article}
+
+% Landscape 16:9 slides using packages present in the local MiKTeX install.
+% All names, beds, requests, and records described here are fictional.
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\setlength{\paperwidth}{16cm}
+\setlength{\paperheight}{9cm}
+\setlength{\hoffset}{-1in}
+\setlength{\voffset}{-1in}
+\setlength{\oddsidemargin}{0.72cm}
+\setlength{\evensidemargin}{0.72cm}
+\setlength{\topmargin}{0.38cm}
+\setlength{\headheight}{0pt}
+\setlength{\headsep}{0pt}
+\setlength{\textwidth}{14.56cm}
+\setlength{\textheight}{8.24cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\fboxsep}{8pt}
+\pagestyle{empty}
+\renewcommand{\familydefault}{\sfdefault}
+
+\definecolor{ink}{HTML}{18322F}
+\definecolor{deep}{HTML}{123E38}
+\definecolor{green}{HTML}{087F65}
+\definecolor{mint}{HTML}{E9F5F0}
+\definecolor{soft}{HTML}{F5F8F6}
+\definecolor{amber}{HTML}{B46A16}
+\definecolor{cream}{HTML}{FFF3DF}
+\definecolor{muted}{HTML}{526761}
+\color{ink}
+
+\newcounter{slideno}
+\newcommand{\slidefooter}{%
+  {\scriptsize\color{muted}WARD COORDINATION \quad | \quad FICTIONAL PROTOTYPE}%
+  \hfill{\scriptsize\color{muted}\theslideno}\par}
+\newenvironment{slide}[1]{%
+  \clearpage\stepcounter{slideno}%
+  \noindent\begin{minipage}[t][\dimexpr\textheight-12pt\relax][t]{\textwidth}%
+  {\fontsize{20}{23}\selectfont\bfseries\color{deep}#1}\par\vspace{0.10cm}%
+  {\color{green}\rule{\linewidth}{1.1pt}}\par\vspace{0.20cm}%
+}{\vfill\slidefooter\end{minipage}}
+\newcommand{\eyebrow}[1]{{\small\bfseries\color{green}#1}\par\vspace{0.10cm}}
+\newcommand{\card}[3]{%
+  \begingroup\setlength{\fboxsep}{6pt}%
+  \colorbox{soft}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\raggedright%
+    {\small\bfseries\color{green}#1}\par\vspace{0.06cm}%
+    {\large\bfseries #2}\par\vspace{0.08cm}%
+    {\normalsize #3}}}\endgroup}
+\newcommand{\accentcard}[2]{%
+  \begingroup\setlength{\fboxsep}{7pt}%
+  \colorbox{mint}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\raggedright%
+    {\large\bfseries #1}\par\vspace{0.09cm}{\normalsize #2}}}\endgroup}
+\newcommand{\warmcard}[2]{%
+  \begingroup\setlength{\fboxsep}{7pt}%
+  \colorbox{cream}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\raggedright%
+    {\large\bfseries #1}\par\vspace{0.09cm}{\normalsize #2}}}\endgroup}
+
+\begin{document}
+
+% 1 — Opening.
+\clearpage\stepcounter{slideno}
+\vspace*{0.65cm}
+\begin{minipage}[c]{0.58\linewidth}
+  \eyebrow{PROJECT WALKTHROUGH}
+  {\color{deep}\fontsize{32}{37}\selectfont\bfseries Ward\\Coordination}\par\vspace{0.27cm}
+  {\Large A shared view of ward work, ownership, cover, and handover}\par\vspace{0.32cm}
+  {\normalsize\color{muted}React + TypeScript \quad FastAPI \quad Supabase}\par\vspace{0.48cm}
+  {\normalsize Fictional prototype \quad\textbullet\quad December 2026}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.38\linewidth}
+  \begin{tikzpicture}[x=0.89cm,y=0.89cm]
+    \fill[soft,rounded corners=8pt] (-0.3,-0.3) rectangle (4.3,4.3);
+    \foreach \x in {0,...,3}{\foreach \y in {0,...,3}{
+      \fill[white,rounded corners=3pt] (\x,\y) rectangle +(0.75,0.75);
+      \draw[green!35,line width=0.5pt,rounded corners=3pt] (\x,\y) rectangle +(0.75,0.75);
+    }}
+    \fill[green,rounded corners=3pt] (0,3) rectangle +(0.75,0.75);
+    \fill[green,rounded corners=3pt] (2,2) rectangle +(0.75,0.75);
+    \fill[amber,rounded corners=3pt] (1,1) rectangle +(0.75,0.75);
+    \fill[green!55,rounded corners=3pt] (3,0) rectangle +(0.75,0.75);
+    \node[font=\small\bfseries,text=deep,anchor=west] at (-0.25,-0.58) {One ward. One shared picture.};
+  \end{tikzpicture}
+\end{minipage}
+\vfill\slidefooter
+
+% 2 — Product purpose.
+\begin{slide}{The coordination problem}
+  \vspace{0.12cm}
+  {\Large When work moves between people, the team needs to see what is due, who owns it, and what changed.}\par\vspace{0.38cm}
+  \begin{minipage}[t]{0.32\linewidth}\vspace{0pt}\accentcard{Shared view}{Beds, rounds, task status, and ownership in one ward board.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\vspace{0pt}\accentcard{Clear actions}{Nurses update work and request cover from the same workflow.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\vspace{0pt}\accentcard{Traceable handover}{The next shift sees unresolved work and attributed activity.}\end{minipage}
+  \par\vspace{0.33cm}{\normalsize\color{muted}Designed for staff coordination in a fictional demo; it has not been piloted in clinical care.}
+\end{slide}
+
+% 3 — Access and roles.
+\begin{slide}{A signed-in workflow for three roles}
+  \vspace{0.16cm}
+  \begin{minipage}[t]{0.32\linewidth}\vspace{0pt}\card{ADMIN}{Plan and review}{Manage staff and shifts, inspect workload suggestions, and confirm assignments.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\vspace{0pt}\card{NURSE}{Act and coordinate}{Work assigned tasks, record Done or Delay, and arrange cover.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.32\linewidth}\vspace{0pt}\card{DOCTOR}{Respond}{Review fictional communication requests and send a response.}\end{minipage}
+  \par\vspace{0.37cm}
+  \warmcard{Access follows role and ward scope}{The shared board omits direct patient identifiers. Authorized detail reveals them only when needed.}
+\end{slide}
+
+% 4 — Ward board and navigation.
+\begin{slide}{Start with the ward board}
+  \begin{minipage}[t]{0.52\linewidth}\vspace{0pt}
+    \eyebrow{CENTRAL DESKTOP / TABLET VIEW}
+    {\LARGE\bfseries See the ward at a glance.}\par\vspace{0.25cm}
+    {\large Bed grid, round windows, due and overdue work, and current ownership.}\par\vspace{0.35cm}
+    {\large Select a bed to inspect its authorized detail and open tasks.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.43\linewidth}\vspace{0pt}
+    \card{01}{Scan}{Find beds with work needing attention.}\vspace{0.10cm}
+    \card{02}{Open}{Inspect an authorized bed detail.}\vspace{0.10cm}
+    \card{03}{Act}{Move to tasks or handover.}
+  \end{minipage}
+\end{slide}
+
+% 5 — Tasks, admissions, recurrence.
+\begin{slide}{Tasks carry the day-to-day loop}
+  \vspace{0.10cm}
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+    \card{ASSIGNED QUEUE}{My Tasks}{Nurses see owned work in a list or bed grid with due state and context.}\vspace{0.17cm}
+    \card{QUICK UPDATE}{Done or Delay}{A task action records status and attribution for the shared view.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+    \card{ROUND RULES}{Recurring work}{Templates generate task occurrences across scheduled rounds.}\vspace{0.17cm}
+    \card{EXCEPTIONS}{Admission changes}{New admissions and exceptions can affect which tasks appear.}
+  \end{minipage}
+  \par\vspace{0.21cm}{\normalsize\color{muted}A completed occurrence does not silently complete future rounds.}
+\end{slide}
+
+% 6 — Workload.
+\begin{slide}{Workload is reviewed before assignment}
+  \vspace{0.13cm}
+  \begin{tikzpicture}[node distance=0.27cm, every node/.style={align=left}]
+    \node[draw=green!40,fill=soft,rounded corners=5pt,text width=2.86cm,minimum height=2.08cm,inner sep=8pt] (a) {{\small\bfseries\color{green}1. CREATE SHIFT}\\[6pt]{\large\bfseries Select\\Nurses.}};
+    \node[draw=green!40,fill=soft,rounded corners=5pt,text width=2.86cm,minimum height=2.08cm,inner sep=8pt,right=of a] (b) {{\small\bfseries\color{green}2. SUGGEST}\\[6pt]{\large\bfseries Estimate\\workload.}};
+    \node[draw=green!40,fill=soft,rounded corners=5pt,text width=2.86cm,minimum height=2.08cm,inner sep=8pt,right=of b] (c) {{\small\bfseries\color{green}3. REVIEW}\\[6pt]{\large\bfseries Edit\\proposal.}};
+    \node[draw=green!40,fill=mint,rounded corners=5pt,text width=2.86cm,minimum height=2.08cm,inner sep=8pt,right=of c] (d) {{\small\bfseries\color{green}4. CONFIRM}\\[6pt]{\large\bfseries Set\\owners.}};
+    \draw[-{Stealth},thick,green] (a) -- (b);
+    \draw[-{Stealth},thick,green] (b) -- (c);
+    \draw[-{Stealth},thick,green] (c) -- (d);
+  \end{tikzpicture}
+  \par\vspace{0.43cm}
+  \warmcard{Advisory by design}{The draft shows estimated effort and rationale. Admin confirmation changes ownership; it is not a clinical staffing decision.}
+\end{slide}
+
+% 7 — Cover and live updates.
+\begin{slide}{Cover keeps ownership explicit}
+  \vspace{0.07cm}
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+    \card{REQUEST}{Normal or emergency}{A Nurse asks another participating Nurse to cover a task.}\vspace{0.17cm}
+    \card{RESPONSE}{Accept, decline, cancel}{Cover state stays visible; acceptance transfers the task owner.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+    \card{LIVE VIEW}{Ownership updates}{Ward, task, and handover views refresh around the same event.}\vspace{0.17cm}
+    \card{CONNECTION STATE}{Pause during reconnect}{Writes pause while the live connection is reconnecting.}
+  \end{minipage}
+  \par\vspace{0.21cm}{\normalsize\color{muted}Emergency requests receive stronger visual attention in the demo.}
+\end{slide}
+
+% 8 — Doctor communication.
+\begin{slide}{Fictional Doctor communication}
+  \vspace{0.08cm}
+  \begin{minipage}[t]{0.31\linewidth}\vspace{0pt}\card{NURSE}{Send request}{From authorized bed detail, choose a catalog item and send context.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.31\linewidth}\vspace{0pt}\card{DOCTOR}{Reply}{The Doctor reviews the queue and responds.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.31\linewidth}\vspace{0pt}\card{NURSE}{Record outcome}{A separate Nurse action closes the communication loop.}\end{minipage}
+  \par\vspace{0.37cm}
+  \warmcard{Clear boundary}{A Doctor response does not record administration or establish that a medication is safe. This is a fictional communication workflow.}
+\end{slide}
+
+% 9 — Handover.
+\begin{slide}{Handover shows what the next shift inherits}
+  \vspace{0.12cm}
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}\raggedright
+    \eyebrow{CURRENT STATE}
+    {\LARGE\bfseries Unresolved work stays visible.}\par\vspace{0.28cm}
+    {\large Due and overdue tasks, cover state, and pending Doctor requests are grouped for review.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}\raggedright
+    \eyebrow{ACTIVITY HISTORY}
+    {\LARGE\bfseries Changes have a trail.}\par\vspace{0.28cm}
+    {\large Task updates and cover actions show who acted and when; Nurse work summaries support handover.}
+  \end{minipage}
+  \par\vspace{0.53cm}
+  \accentcard{One handover conversation}{Move from the board's current picture to the events that explain it.}
+\end{slide}
+
+% 10 — Admin controls and demo utilities.
+\begin{slide}{Admin controls shape the fictional ward}
+  \vspace{0.04cm}
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+    \card{ROSTER}{Staff and membership}{Approve invited staff and manage ward or shift participation.}\vspace{0.16cm}
+    \card{TASK RULES}{Templates and exceptions}{Manage recurring work templates and admission overrides.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+    \card{PRESENTATION CLOCK}{Move the visible time}{Show due and overdue transitions without altering stored timestamps.}\vspace{0.16cm}
+    \card{DEMO RESET}{Restore the fictional scenario}{Rebuild demo work data; retain the fictional Auth accounts.}
+  \end{minipage}
+  \par\vspace{0.20cm}{\normalsize\color{muted}Reset discards fictional work history and requires an explicit in-app confirmation.}
+\end{slide}
+
+% 11 — Mobile.
+\begin{slide}{Nurse quick actions also work on a phone}
+  \begin{minipage}[c]{0.54\linewidth}
+    \eyebrow{COMPACT EXPERIENCE}
+    {\LARGE\bfseries Keep the task loop close to the bedside.}\par\vspace{0.28cm}
+    {\large Scan assigned work, open task context, mark Done or Delay, and request cover from the compact view.}\par\vspace{0.31cm}
+    {\normalsize\color{muted}The central desktop and tablet board remains the main shared view.}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.40\linewidth}
+    \begin{tikzpicture}[x=1cm,y=1cm]
+      \draw[deep,line width=2pt,rounded corners=11pt,fill=white] (0,0) rectangle (3.1,5.2);
+      \fill[deep,rounded corners=4pt] (1.19,4.94) rectangle (1.91,5.04);
+      \node[anchor=west,font=\small\bfseries,text=deep] at (0.25,4.52) {My Tasks};
+      \foreach \y/\label in {3.87/{Bed 12},2.75/{Bed 08},1.63/{Bed 19}}{
+        \fill[soft,rounded corners=3pt] (0.25,\y-0.57) rectangle (2.85,\y+0.31);
+        \node[anchor=west,font=\small\bfseries,text=deep] at (0.39,\y+0.04) {\label};
+        \fill[green,rounded corners=2pt] (0.40,\y-0.40) rectangle (1.32,\y-0.13);
+        \fill[cream,rounded corners=2pt] (1.47,\y-0.40) rectangle (2.40,\y-0.13);
+        \node[font=\tiny\bfseries,text=white] at (0.86,\y-0.265) {DONE};
+        \node[font=\tiny\bfseries,text=amber] at (1.935,\y-0.265) {DELAY};
+      }
+    \end{tikzpicture}
+  \end{minipage}
+\end{slide}
+
+% 12 — Architecture and product boundaries.
+\begin{slide}{How the prototype fits together}
+  \vspace{0.07cm}
+  \begin{minipage}[t]{0.31\linewidth}\vspace{0pt}\card{FRONTEND}{React + TypeScript}{Role views, ward board, quick actions, and live feedback.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.31\linewidth}\vspace{0pt}\card{DATA + AUTH}{Supabase}{Fictional records, signed-in access, database rules, and Realtime.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.31\linewidth}\vspace{0pt}\card{SERVICE}{FastAPI}{Transparent workload recommendation for Admin review.}\end{minipage}
+  \par\vspace{0.35cm}
+  \warmcard{Prototype boundary}{Use fictional data only. The app has not been validated for real patient records or clinical care.}
+\end{slide}
+
+% 13 — Transition to the live feature demonstration.
+\begin{slide}{Next: the live workflow}
+  \vspace{0.10cm}
+  {\LARGE\bfseries Watch one task move through the ward.}\par\vspace{0.35cm}
+  \begin{minipage}[t]{0.24\linewidth}\vspace{0pt}\accentcard{01  See}{Open the ward board and current shift.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.24\linewidth}\vspace{0pt}\accentcard{02  Assign}{Review a workload draft and confirm it.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.24\linewidth}\vspace{0pt}\accentcard{03  Act}{Update a Nurse task and arrange cover.}\end{minipage}\hfill
+  \begin{minipage}[t]{0.24\linewidth}\vspace{0pt}\accentcard{04  Handover}{Inspect ownership and attributed history.}\end{minipage}
+  \par\vspace{0.43cm}
+  {\large\color{muted}Optional: fictional Doctor communication and the presentation clock.}
+\end{slide}
+
+\end{document}

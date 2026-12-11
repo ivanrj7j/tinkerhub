@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 export type MedicationItem = { id: string; label: string; displayDose: string }
 export type MedicationEvent = { id: string; type: string; at: string; actor: string; detail: string | null }
 export type MedicationRequest = {
-  id: string; admissionId: string; bedLabel: string; itemLabel: string; displayDose: string
+  id: string; admissionId: string; catalogId: string; bedLabel: string; itemLabel: string; displayDose: string
   requesterName: string; requestedAt: string; status: string; doctorReply: string | null
   respondedAt: string | null; responderName: string | null; nurseOutcome: string | null
   outcomeAt: string | null; outcomeName: string | null; events: MedicationEvent[]
@@ -32,7 +32,7 @@ export async function loadMedication(wardId: string, hospitalId: string): Promis
   return {
     items,
     requests: (requests.data ?? []).map((row) => ({
-      id: row.id, admissionId: row.admission_id, bedLabel: admissionBeds.get(row.admission_id) ?? 'Previous bed',
+      id: row.id, admissionId: row.admission_id, catalogId: row.catalog_id, bedLabel: admissionBeds.get(row.admission_id) ?? 'Previous bed',
       itemLabel: itemById.get(row.catalog_id)?.label ?? 'Catalog item', displayDose: itemById.get(row.catalog_id)?.displayDose ?? '',
       requesterName: names.get(row.requested_by) ?? 'Ward Nurse', requestedAt: row.requested_at,
       status: row.status, doctorReply: row.doctor_reply, respondedAt: row.responded_at,
